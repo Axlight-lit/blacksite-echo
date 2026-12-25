@@ -10,6 +10,7 @@ root.innerHTML = `
     </div>
     <div class="objective"><div class="kicker">CURRENT ASSIGNMENT</div><div id="objectiveText">Restore power to Maintenance Sector A.</div></div>
     <div class="crosshair"></div><div class="prompt" id="prompt"></div>
+    <div class="equipment"><span id="torchState">FLASHLIGHT // OFF</span><span id="batteryState">BATTERY 100%</span></div>
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
@@ -20,7 +21,7 @@ root.innerHTML = `
       <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
       <p class="intro">Your name is Ethan Cole. Maintenance contractor. One shift, one isolated research facility, and a paycheck you desperately need.<br><br>The facility's systems are failing. Your assignment is simple: restore power and report anything unusual.</p>
       <button class="primary" id="startButton">BEGIN SHIFT</button>
-      <div class="controls"><div><b>W A S D</b> &nbsp; Move</div><div><b>MOUSE</b> &nbsp; Look</div><div><b>E</b> &nbsp; Interact</div><div><b>SHIFT</b> &nbsp; Walk faster</div><div><b>ESC</b> &nbsp; Pause</div><div><b>CLICK</b> &nbsp; Resume</div></div>
+      <div class="controls"><div><b>W A S D</b> &nbsp; Move</div><div><b>MOUSE</b> &nbsp; Look</div><div><b>E</b> &nbsp; Interact</div><div><b>SHIFT</b> &nbsp; Sprint</div><div><b>F</b> &nbsp; Flashlight</div><div><b>ESC</b> &nbsp; Pause</div><div><b>CLICK</b> &nbsp; Resume</div></div>
     </div>
   </section>
   <section class="panel hidden" id="pausePanel">
@@ -48,9 +49,23 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 root.prepend(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.42));
+scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.28));
 const ambient = new THREE.AmbientLight(0x78918d, 0.18); scene.add(ambient);
-const playerLamp = new THREE.PointLight(0xc5dfd5, 1.0, 10, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+const playerLamp = new THREE.PointLight(0xc5dfd5, 0.32, 5, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+// Player-mounted flashlight: a focused beam with soft distance falloff.
+const flashlight = new THREE.SpotLight(0xd8eddf, 0, 24, Math.PI / 7.5, .42, 1.35);
+flashlight.position.set(0, 0, 0);
+flashlight.target.position.set(0, 0, -1);
+camera.add(flashlight);
+camera.add(flashlight.target);
+let torchOn = false, battery = 100;
+const dustGeometry = new THREE.BufferGeometry();
+const dustCount = 260;
+const dustPositions = new Float32Array(dustCount * 3);
+for(let i=0;i<dustCount;i++){dustPositions[i*3]=(Math.random()-.5)*3.7;dustPositions[i*3+1]=Math.random()*2.8+.15;dustPositions[i*3+2]=-25+Math.random()*34;}
+dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+const dust = new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xaabdb4,size:.022,transparent:true,opacity:.28,depthWrite:false}));
+scene.add(dust);
 
 const mats = {
   floor: new THREE.MeshStandardMaterial({color:0x252d2e, roughness:.94}),
@@ -124,6 +139,7 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),shadowMat); head.pos
 silhouette.visible=false;
 
 const keys={}; let yaw=0,pitch=0,locked=false,started=false,paused=false;
+let velocityX=0,velocityZ=0,bobTime=0;
 let hasCard=false,powerOn=false,doorOpen=false,ending=false;
 const clock=new THREE.Clock();
 const blockers=[{x:1.62,z:-3.4,r:.45}];
@@ -136,7 +152,7 @@ $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){torchOn=!torchOn;flashlight.intensity=torchOn?3.2:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
@@ -166,7 +182,7 @@ function updatePrompt(){
   prompt.textContent=text;prompt.classList.toggle('visible',!!text);
 }
 function move(dt){
-  if(!locked||paused||!started)return;
+  if(!locked||paused||!started){velocityX=THREE.MathUtils.damp(velocityX,0,9,dt);velocityZ=THREE.MathUtils.damp(velocityZ,0,9,dt);return;}
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const dir=new THREE.Vector3();
@@ -174,18 +190,24 @@ function move(dt){
   if(keys.KeyS||keys.ArrowDown)dir.sub(forward);
   if(keys.KeyD||keys.ArrowRight)dir.add(right);
   if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
-  if(dir.lengthSq()>0){
-    dir.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?4.3:2.75)*dt);
-    const nx=THREE.MathUtils.clamp(camera.position.x+dir.x,-1.65,1.65);
-    let nz=THREE.MathUtils.clamp(camera.position.z+dir.z,-25.3,9.1);
-    // Keep the console alcove from becoming a movement trap and the security door solid until unlocked.
-    if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
-      if(!doorOpen && nz < -23.05) nz=camera.position.z;
-      camera.position.x=nx;camera.position.z=nz;
-    }
-  }
+  if(dir.lengthSq()>0)dir.normalize();
+  const speed=(keys.ShiftLeft||keys.ShiftRight?3.9:2.45);
+  velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
+  velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
+  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-1.65,1.65);
+  let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-25.3,9.1);
+  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
+    if(!doorOpen && nz < -23.05) nz=camera.position.z;
+    camera.position.x=nx;camera.position.z=nz;
+  }else{velocityX=0;velocityZ=0;}
+  const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
+  bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
+  const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
+  camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
+  $('#batteryState').textContent='BATTERY '+Math.round(battery)+'%';
+  if(torchOn){battery=Math.max(0,battery-dt*.34);if(battery===0){torchOn=false;flashlight.intensity=0;$('#torchState').textContent='FLASHLIGHT // OFF';showToast('FLASHLIGHT BATTERY DEPLETED')}}
 }
 let scareTimer=0,scareDone=false;
 function atmosphere(dt){
@@ -195,7 +217,12 @@ function atmosphere(dt){
   }
   const t=clock.elapsedTime;
   const flicker=(Math.sin(t*17)+Math.sin(t*7.3))>1.88?.25:1;
-  scene.children.forEach(o=>{if(o.isPointLight&&o!==playerLamp&&o.intensity>0.5)o.intensity=(o.userData.base??(o.userData.base=o.intensity))*flicker});
+  scene.children.forEach(o=>{if(o.isPointLight&&o!==playerLamp&&o!==flashlight&&o.intensity>0.5)o.intensity=(o.userData.base??(o.userData.base=o.intensity))*flicker});
+  // Slow drifting dust adds depth without expensive particle simulation.
+  const a=dust.geometry.attributes.position;
+  for(let i=0;i<dustCount;i++){let y=a.array[i*3+1]+dt*.018;if(y>3)y=.15;a.array[i*3+1]=y;}
+  a.needsUpdate=true;
+  flashlight.intensity=torchOn?3.2:0;
 }
 function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hidden');$('#pausePanel .eyebrow').textContent='BLACKSITE-09 // FIRST SHIFT COMPLETE';$('#pausePanel h1').textContent='TRANSMISSION';$('#pausePanel .intro').textContent='The door opens. Somewhere beyond it, a speaker crackles to life. “Thank you for letting me in.” This is only the beginning.';$('#resumeButton').textContent='RETURN TO MENU';$('#resumeButton').onclick=()=>location.reload();showToast('SIGNAL DETECTED // SOURCE UNKNOWN')}
 function tick(){
