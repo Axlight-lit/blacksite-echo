@@ -15,15 +15,29 @@ root.innerHTML = `
   </div>
   <div id="toast"></div>
   <section class="panel" id="startPanel">
-    <div class="menu-grid"></div><div class="menu-mark"><strong>FACILITY 09</strong>RESTRICTED ACCESS<br>ALL ACTIVITY MONITORED</div>
-    <div class="panel-card">
-      <div class="lobby-topline"><span>BLACKSITE-09</span><span class="live-indicator">SYSTEM ONLINE</span><span>SECURITY LEVEL // 04</span></div><div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
-      <h1>BLACKSITE<span>: ECHO</span></h1>
-      <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div><div class="lobby-divider"><span>PERSONNEL FILE // 0017</span><span>● CLASSIFIED</span></div>
-      <p class="intro">ETHAN COLE // CONTRACT MAINTENANCE<br>One shift. One isolated research facility. A paycheck he can't afford to turn down.<br><br>Restore auxiliary power. Complete the assignment. Ignore anything that isn't in the work order.</p>
-      <div class="start-row"><button class="primary" id="startButton">BEGIN SHIFT</button><span class="start-note">PRESS TO ENTER<br>YOUR ASSIGNMENT AWAITS</span></div>
-      <div class="controls"><div><b>W A S D</b> &nbsp; MOVE</div><div><b>MOUSE</b> &nbsp; LOOK</div><div><b>E</b> &nbsp; INTERACT</div><div><b>SHIFT</b> &nbsp; SPRINT</div><div><b>F</b> &nbsp; FLASHLIGHT</div><div><b>ESC</b> &nbsp; PAUSE</div></div>
-      <div class="menu-meta"><span>BLACKSITE-09</span><span>BUILD 0.3.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div>
+    <div class="panel-card terminal-shell">
+      <div class="terminal-header"><span>BLACKSITE-09 // PERSONNEL INTAKE TERMINAL</span><span class="terminal-online">● LOCAL SYSTEM</span></div>
+      <div class="terminal-body">
+        <div class="terminal-main">
+          <div class="eyebrow">CONTRACTOR INTAKE // FILE 0017</div>
+          <h1>BLACKSITE<span>: ECHO</span></h1>
+          <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
+          <div class="lobby-divider"><span>EMPLOYEE: ETHAN COLE</span><span>STATUS: CLEARED</span></div>
+          <p class="intro">CONTRACT MAINTENANCE // NIGHT ASSIGNMENT<br>One shift. One isolated research facility. A paycheck he can't afford to turn down.<br><br>Your assignment: retrieve the maintenance keycard, restore auxiliary power, and report to the restricted sector.</p>
+          <div class="start-row"><button class="primary" id="startButton">BEGIN SHIFT</button><span class="start-note">PRESS TO INITIALIZE<br>PERSONNEL SESSION</span></div>
+        </div>
+        <aside class="terminal-side">
+          <div class="terminal-label">FACILITY STATUS</div>
+          <div class="terminal-status"><i></i> SITE CONNECTION: UNSTABLE</div>
+          <div class="terminal-status"><i></i> MAIN POWER: OFFLINE</div>
+          <div class="terminal-status"><i></i> SECURITY: LOCKDOWN</div>
+          <div class="terminal-divider"></div>
+          <div class="terminal-label">ASSIGNED EQUIPMENT</div>
+          <div class="terminal-equipment">01 // MAINTENANCE KEYCARD<br>02 // PORTABLE FLASHLIGHT<br>03 // SERVICE ACCESS</div>
+          <div class="terminal-stamp">BLACKSITE-09<br><strong>AUTHORIZED PERSONNEL ONLY</strong></div>
+        </aside>
+      </div>
+      <div class="terminal-footer"><div class="controls"><div><b>W A S D</b> MOVE</div><div><b>MOUSE</b> LOOK</div><div><b>E</b> INTERACT</div><div><b>SHIFT</b> SPRINT</div><div><b>F</b> FLASHLIGHT</div><div><b>ESC</b> PAUSE</div></div><div class="menu-meta"><span>BUILD 0.4.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div></div>
     </div>
   </section>
   <section class="panel hidden" id="pausePanel">
