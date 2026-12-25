@@ -29,7 +29,7 @@ root.innerHTML = `
         <div class="menu-hint">NEW CONTRACTOR // ETHAN COLE<br>PRESS TO ENTER BLACKSITE-09</div>
       </div>
       <div class="menu-footer">
-        <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>`</b> PAUSE</span></div>
+        <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>&#96;</b> PAUSE</span></div>
         <div class="menu-version">BUILD 0.5.0 <i></i> PRE-ALPHA</div>
       </div>
     </div>
@@ -48,7 +48,7 @@ root.innerHTML = `
       <div class="eyebrow">SESSION SUSPENDED // LOCAL TERMINAL</div><h1>PAUSED</h1>
       <p class="intro">Your shift is on hold. Facility systems remain active.</p>
       <button class="primary" id="resumeButton">RESUME SHIFT</button>
-      <div class="pause-meta"><span>RESUME: CLICK BUTTON</span><span>PAUSE KEY: `</span></div>
+      <div class="pause-meta"><span>RESUME: CLICK BUTTON</span><span>PAUSE KEY: &#96;</span></div>
     </div>
   </section>
 `;
