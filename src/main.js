@@ -45,10 +45,11 @@ root.innerHTML = `
   </section>
   <section class="panel hidden" id="pausePanel">
     <div class="panel-card">
-      <div class="eyebrow">SESSION SUSPENDED // LOCAL TERMINAL</div><h1>PAUSED</h1>
-      <p class="intro">Your shift is on hold. Facility systems remain active.</p>
-      <button class="primary" id="resumeButton">RESUME SHIFT</button>
-      <div class="pause-meta"><span>RESUME: CLICK BUTTON</span><span>PAUSE KEY: &#96;</span></div>
+      <div class="pause-top"><span>BLACKSITE-09</span><span class="pause-live"><i></i> SYSTEMS ONLINE</span></div>
+      <div class="pause-main"><div class="pause-kicker">CONTRACTOR TERMINAL // SESSION HOLD</div><h1>SHIFT<br><em>PAUSED</em></h1>
+      <p class="intro">Your assignment is suspended. The facility is not.</p>
+      <button class="primary" id="resumeButton"><span>RESUME SHIFT</span><b>↗</b></button></div>
+      <div class="pause-bottom"><span>ETHAN COLE // MAINTENANCE</span><span>PRESS <b>&#96;</b> TO RETURN</span></div>
     </div>
   </section>
 `;
@@ -56,7 +57,7 @@ root.innerHTML = `
 const $ = (s) => document.querySelector(s);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080d10);
-scene.fog = new THREE.FogExp2(0x080d10, 0.033);
+scene.fog = new THREE.FogExp2(0x080d10, 0.052);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -69,11 +70,12 @@ renderer.toneMappingExposure = 1.12;
 root.prepend(renderer.domElement);
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight(0xd5e2d9, 0x35403a, 0.92));
-const ambient = new THREE.AmbientLight(0xaab9ae, 0.78); scene.add(ambient);
-const playerLamp = new THREE.PointLight(0xd6e6d9, 0.9, 9, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+scene.add(new THREE.HemisphereLight(0x9aa99e, 0x111814, 0.20));
+const ambient = new THREE.AmbientLight(0x91a398, 0.105); scene.add(ambient);
+// No free ambient player light: outside the flashlight beam, the facility stays genuinely dark.
+const playerLamp = new THREE.PointLight(0xc2d4c8, 0.035, 3.5, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
 // Player-mounted flashlight: a focused beam with soft distance falloff.
-const flashlight = new THREE.SpotLight(0xe0f0e8, 0, 22, Math.PI / 6.2, .55, 1.15);
+const flashlight = new THREE.SpotLight(0xe0f0e8, 0, 27, Math.PI / 7.2, .48, 1.05);
 flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight);
@@ -226,7 +228,7 @@ for(let z=7;z>=-7;z-=3.5){
 // Lobby ceiling panels and a few failed fluorescent fixtures.
 const lampGlow=new THREE.MeshBasicMaterial({color:0xd7e4d8});
 for(const [x,z] of [[-4.5,5],[4.5,5],[0,0],[-4.5,-5],[4.5,-5]]){
-  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?3.6:4.7);
+  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?2.25:2.8);
   box(1.35,.035,.28,mats.dark,x,3.28,z);
   box(1.08,.018,.12,lampGlow,x,3.255,z);
 }
@@ -340,7 +342,7 @@ for(let z=-8;z>=-42;z-=4){
   box(.08,.22,3.8,mats.metal,-1.96,.16,z-1.9);
   box(.08,.22,3.8,mats.metal,1.96,.16,z-1.9);
 }
-for(const z of [-10,-16,-22,-28,-34,-40])areaLight(0,3,z,0x9fc7b3,z===-16?.5:.92);
+for(const z of [-10,-16,-22,-28,-34,-40])areaLight(0,3,z,0x9fc7b3,z===-16?.18:.34);
 for(const side of [-1,1]){
   for(const z of [-10,-15,-20,-25,-30,-35]){
     box(.025,1.45,.9,mats.metal,side*1.975,1.45,z,true);
@@ -382,7 +384,25 @@ let velocityX=0,velocityZ=0,bobTime=0,smoothYaw=0,smoothPitch=0;
 let stamina=100,staminaRegenWait=0;
 let hasCard=false,powerOn=false,doorOpen=false,ending=false;
 const clock=new THREE.Clock();
-const blockers=[{x:1.62,z:-3.4,r:.45}];
+// Collision volumes match the visible architecture and furniture. The player can no longer ghost through props.
+const collisionRects=[
+  {x:0,z:8.92,hx:7.1,hz:.16},                 // lobby rear wall
+  {x:-7.02,z:0,hx:.16,hz:9.2},{x:7.02,z:0,hx:.16,hz:9.2},
+  {x:-2.08,z:-25,hx:.15,hz:17.8},{x:2.08,z:-25,hx:.15,hz:17.8}, // corridor walls
+  {x:-2.15,z:-7.9,hx:2.62,hz:.13},            // reception partition
+  {x:-2.45,z:-.65,hx:1.92,hz:.59},            // reception desk
+  {x:-5.1,z:2.5,hx:1.03,hz:.48},{x:4.9,z:2.5,hx:1.03,hz:.48}, // lobby benches
+  {x:4.9,z:-2.8,hx:.53,hz:.43},               // side table
+  {x:-.15,z:1,hx:.4,hz:.4},                    // office chair
+  {x:4.75,z:-1.45,hx:.42,hz:.4},              // printer stand
+  {x:1.62,z:-13.4,hx:.48,hz:.34},             // power console
+  {x:0,z:-40.5,hx:1.05,hz:.16}                // security door
+];
+for(const x of [-6.25,6.22])for(let i=0;i<3;i++)collisionRects.push({x,z:-4.5+i*1.2,hx:.34,hz:.43});
+function collidesAt(x,z){
+  const r=.32;
+  return collisionRects.some(o=>{const dx=Math.max(Math.abs(x-o.x)-o.hx,0),dz=Math.max(Math.abs(z-o.z)-o.hz,0);return dx*dx+dz*dz<r*r;});
+}
 function showToast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function objective(msg){$('#objectiveText').textContent=msg}
 function setPaused(v){paused=v;$('#pausePanel').classList.toggle('hidden',!v);if(v&&document.pointerLockElement)document.exitPointerLock();if(!v&&started)renderer.domElement.requestPointerLock?.()}
@@ -392,7 +412,7 @@ $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused)showToast('CLICK THE SCENE TO REFOCUS');});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Backquote'&&started&&!ending){e.preventDefault();setPaused(!paused)}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?58:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Backquote'&&started&&!ending){e.preventDefault();setPaused(!paused)}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?82:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
@@ -402,8 +422,8 @@ function interact(){
   }
   if(!powerOn&&Math.hypot(p.x-1.62,p.z+13.4)<2.1){
     if(!hasCard){sfx('denied');showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
-    powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.72;playerLamp.intensity=1.05;
-    scene.fog.density=.021;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
+    powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.16;playerLamp.intensity=.05;
+    scene.fog.density=.043;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
     showToast('POWER RESTORED // AUXILIARY SYSTEMS ONLINE');
     objective('Proceed to the security door at the end of the corridor.');return;
   }
@@ -440,13 +460,15 @@ function move(dt){
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
-  const lobbyWidth=THREE.MathUtils.lerp(1.48,6.15,THREE.MathUtils.smoothstep(nz,-10,-5));
-  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
-  const deskBlocked=nx<-.58&&nx>-4.32&&nz> -1.25&&nz<.05;
-  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)&&!deskBlocked){
-    if(!doorOpen && nz < -39.05) nz=camera.position.z;
-    camera.position.x=nx;camera.position.z=nz;
-  }else{velocityX=0;velocityZ=0;}
+  const lobbyWidth=THREE.MathUtils.lerp(6.35,1.68,THREE.MathUtils.smoothstep(nz,-8.5,-10.5));
+  let nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
+  if(!doorOpen&&nz<-39.05)nz=camera.position.z;
+  // Resolve each axis separately so the player slides along walls instead of sticking or clipping through.
+  if(collidesAt(nx,camera.position.z))nx=camera.position.x;
+  if(collidesAt(nx,nz))nz=camera.position.z;
+  camera.position.x=nx;camera.position.z=nz;
+  if(nx===camera.position.x&&Math.abs(velocityX)>0.01)velocityX=0;
+  if(nz===camera.position.z&&Math.abs(velocityZ)>0.01)velocityZ=0;
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
   if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(wantsSprint?1.55:1.35)){sfx('step',wantsSprint);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
@@ -472,16 +494,17 @@ function atmosphere(dt){
   mats.screen.emissiveIntensity=.9+Math.sin(t*4.4)*.12;
   for(const light of lobbyLights){
     const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
-    const dip=wave>.72?.18:wave<-.82?.48:.96;
-    const shimmer=1+Math.sin(t*23+light.userData.phase)*.055;
+    const outage=Math.sin(t*1.17+light.userData.phase*3.1)>.91;
+    const dip=outage?0.012:wave>.72?.045:wave<-.82?.16:.72;
+    const shimmer=1+Math.sin(t*23+light.userData.phase)*.11;
     light.intensity=light.userData.base*dip*shimmer;
-    if(light.userData.glow){light.userData.glow.material.opacity=.34+.62*dip;}
+    if(light.userData.glow){light.userData.glow.material.opacity=outage?.015:.08+.45*dip;}
   }
   // Slow drifting dust adds depth without expensive particle simulation.
   const a=dust.geometry.attributes.position;
   for(let i=0;i<dustCount;i++){let y=a.array[i*3+1]+dt*.018;if(y>3)y=.15;a.array[i*3+1]=y;}
   a.needsUpdate=true;
-  flashlight.intensity=torchOn?58:0;
+  flashlight.intensity=torchOn?82:0;
 }
 function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hidden');$('#pausePanel .eyebrow').textContent='BLACKSITE-09 // FIRST SHIFT COMPLETE';$('#pausePanel h1').textContent='TRANSMISSION';$('#pausePanel .intro').textContent='The door opens. Somewhere beyond it, a speaker crackles to life. “Thank you for letting me in.” This is only the beginning.';$('#resumeButton').textContent='RETURN TO MENU';$('#resumeButton').onclick=()=>location.reload();showToast('SIGNAL DETECTED // SOURCE UNKNOWN')}
 function tick(){
