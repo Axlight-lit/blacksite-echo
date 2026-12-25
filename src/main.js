@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import './style.css';
 
 const root = document.querySelector('#game');
@@ -190,6 +191,10 @@ function box(w,h,d,mat,x,y,z,cast=false,receive=true){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=receive; scene.add(m); return m;
 }
+function softBox(w,h,d,mat,x,y,z,r=.06){
+  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,h*.45,w*.45,d*.45)),mat);
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
 const lobbyLights=[];
 function areaLight(x,y,z,color=0xb9d5c3,intensity=3.0){
   const light = new THREE.PointLight(color,intensity,25,1.35); light.position.set(x,y,z); light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
@@ -248,12 +253,18 @@ const card=box(.24,.035,.16,new THREE.MeshStandardMaterial({color:0xb6c7b7,metal
 card.rotation.y=.22;card.rotation.z=-.04;
 const cardMark=box(.085,.009,.035,mats.dark,-2.95,1.116,-.76);cardMark.rotation.y=.22;
 // Abandoned lobby seating and side tables.
+const upholstery=new THREE.MeshStandardMaterial({color:0x414b45,roughness:.98});
+const upholsteryLight=new THREE.MeshStandardMaterial({color:0x59645b,roughness:.97});
 for(const x of [-5.1,4.9]){
-  box(1.75,.48,.72,deskMat,x,.48,2.5,true);
-  box(1.82,.12,.78,mats.dark,x,.77,2.5,true);
-  for(const legX of [x-.72,x+.72])for(const legZ of [2.23,2.77])box(.07,.45,.07,mats.metal,legX,.22,legZ);
-  box(.82,.72,.12,deskMat,x,.98,2.88,true);
-  box(.08,.06,.1,mats.metal,x+.45,1.35,2.8);
+  softBox(1.95,.22,.84,mats.dark,x,.48,2.5,.09);
+  softBox(1.62,.2,.68,upholstery,x,.65,2.48,.09);
+  softBox(1.82,.62,.2,upholsteryLight,x,.96,2.83,.09);
+  for(const dx of [-.83,.83]){
+    softBox(.22,.66,.78,upholstery,x+dx,.77,2.5,.09);
+    for(const dz of [2.2,2.8])softBox(.065,.36,.065,mats.metal,x+dx*.8,.2,dz,.025);
+  }
+  softBox(.76,.12,.52,upholsteryLight,x-.42,.78,2.43,.07);
+  softBox(.76,.12,.52,upholsteryLight,x+.42,.78,2.43,.07);
 }
 box(.9,.42,.7,mats.dark,4.9,.22,-2.8,true);
 box(.98,.08,.76,mats.metal,4.9,.46,-2.8);
@@ -304,6 +315,32 @@ officeGlass.position.set(-4.25,1.2,-7.42);scene.add(officeGlass);
 for(const z of [-6.8,-5.8,-4.8])box(1.25,.035,.045,mats.trim,4.9,1.35,z);
 for(let z=8;z>=-8;z-=2)box(13.6,.008,.012,mats.metal,0,-.008,z);
 for(const x of [-5.8,-3.8,-1.8,.2,2.2,4.2,6.2])box(.012,.008,16,mats.metal,x,-.006,0);
+
+// Reception office equipment: swivel chair, printer, desktop phone, dead plant and filing details.
+const chairMetal=new THREE.MeshStandardMaterial({color:0x343d3b,metalness:.58,roughness:.48});
+const chairFabric=new THREE.MeshStandardMaterial({color:0x343e3a,roughness:.98});
+const officeChair=new THREE.Group();officeChair.position.set(-.15,0,1.0);scene.add(officeChair);
+const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.52,12),chairMetal);chairStem.position.y=.3;officeChair.add(chairStem);
+const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.055,5),chairMetal);chairBase.position.y=.08;officeChair.add(chairBase);
+for(let i=0;i<5;i++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.38,.035,.055),chairMetal);spoke.position.set(Math.cos(i*Math.PI*2/5)*.18,.075,Math.sin(i*Math.PI*2/5)*.18);spoke.rotation.y=i*Math.PI*2/5;officeChair.add(spoke);}
+const chairSeat=new THREE.Mesh(new RoundedBoxGeometry(.62,.16,.58,4,.08),chairFabric);chairSeat.position.y=.62;officeChair.add(chairSeat);
+const chairBack=new THREE.Mesh(new RoundedBoxGeometry(.58,.78,.14,4,.07),chairFabric);chairBack.position.set(0,1.03,-.22);chairBack.rotation.x=-.1;officeChair.add(chairBack);
+const printer= new THREE.Group();printer.position.set(4.75,.52,-1.45);scene.add(printer);
+const printerBody=new THREE.Mesh(new RoundedBoxGeometry(.72,.48,.62,3,.055),mats.dark);printerBody.position.y=.25;printer.add(printerBody);
+const printerTop=new THREE.Mesh(new RoundedBoxGeometry(.66,.055,.55,3,.025),mats.metal);printerTop.position.set(0,.51,-.015);printer.add(printerTop);
+const printerSlot=new THREE.Mesh(new THREE.BoxGeometry(.42,.025,.018),new THREE.MeshBasicMaterial({color:0x080d0c}));printerSlot.position.set(0,.34,.315);printer.add(printerSlot);
+const phone= new THREE.Group();phone.position.set(-3.55,1.08,-.72);scene.add(phone);
+const phoneBase=new THREE.Mesh(new RoundedBoxGeometry(.34,.08,.24,3,.035),chairMetal);phone.add(phoneBase);
+const phoneHandset=new THREE.Mesh(new RoundedBoxGeometry(.3,.055,.075,3,.025),mats.dark);phoneHandset.position.set(0,.09,-.01);phoneHandset.rotation.z=.06;phone.add(phoneHandset);
+for(let row=0;row<3;row++)for(let col=0;col<3;col++){const key=new THREE.Mesh(new THREE.BoxGeometry(.035,.012,.025),mats.trim);key.position.set(-.08+col*.08,.05,.055+row*.045);phone.add(key);}
+const plantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.32,12),new THREE.MeshStandardMaterial({color:0x514c40,roughness:.9}));plantPot.position.set(-5.8,.16,5.8);scene.add(plantPot);
+const plantSoil=new THREE.Mesh(new THREE.CircleGeometry(.17,12),new THREE.MeshStandardMaterial({color:0x171b16}));plantSoil.rotation.x=-Math.PI/2;plantSoil.position.set(-5.8,.325,5.8);scene.add(plantSoil);
+for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.075,.72,6),new THREE.MeshStandardMaterial({color:i%2?0x39493b:0x53604a,roughness:1}));leaf.position.set(-5.8+Math.cos(i*6.28/7)*.12,.66,5.8+Math.sin(i*6.28/7)*.12);leaf.rotation.z=Math.cos(i*6.28/7)*.55;leaf.rotation.x=Math.sin(i*6.28/7)*.55;scene.add(leaf);}
+for(const z of [4.4,-1.8,-6.2]){
+  const vent=new THREE.Group();vent.position.set(4.5,3.47,z);scene.add(vent);
+  softBox(1.15,.045,.72,mats.dark,0,0,0,.035); 
+  for(let i=0;i<6;i++)box(.025,.025,.58,mats.metal,4.5-.42+i*.168,3.5,z);
+}
 
 // Corridor retains the existing route and gameplay beats beyond the lobby.
 box(4,.18,36,mats.floor,0,-.1,-25,true);
@@ -442,6 +479,8 @@ function atmosphere(dt){
     if(scareTimer>18){scareDone=true;silhouette.visible=true;showToast('MOTION DETECTED // SECTOR A');setTimeout(()=>{silhouette.visible=false},1500)}
   }
   const t=clock.elapsedTime;
+  if(!hasCard){card.position.y=1.095+Math.sin(t*2.2)*.018;card.rotation.z=-.04+Math.sin(t*1.7)*.008;cardMark.position.y=1.116+Math.sin(t*2.2)*.018;}
+  mats.screen.emissiveIntensity=.9+Math.sin(t*4.4)*.12;
   for(const light of lobbyLights){
     const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
     const dip=wave>.72?.18:wave<-.82?.48:.96;
