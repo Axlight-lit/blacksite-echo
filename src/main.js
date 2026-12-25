@@ -157,7 +157,7 @@ function sfx(kind,sprinting=false){
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
 const dustPositions = new Float32Array(dustCount * 3);
-for(let i=0;i<dustCount;i++){dustPositions[i*3]=(Math.random()-.5)*3.7;dustPositions[i*3+1]=Math.random()*2.8+.15;dustPositions[i*3+2]=-25+Math.random()*34;}
+for(let i=0;i<dustCount;i++){dustPositions[i*3]=(Math.random()-.5)*12.8;dustPositions[i*3+1]=Math.random()*2.8+.15;dustPositions[i*3+2]=-41+Math.random()*50;}
 dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
 const dust = new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xaabdb4,size:.022,transparent:true,opacity:.28,depthWrite:false}));
 scene.add(dust);
@@ -307,7 +307,7 @@ const blockers=[{x:1.62,z:-3.4,r:.45}];
 function showToast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function objective(msg){$('#objectiveText').textContent=msg}
 function setPaused(v){paused=v;$('#pausePanel').classList.toggle('hidden',!v);if(v&&document.pointerLockElement)document.exitPointerLock();if(!v&&started)renderer.domElement.requestPointerLock?.()}
-function begin(){initAudio();started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
+function begin(){initAudio();started=true;document.body.classList.add('game-active');$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
 $('#startButton').addEventListener('click',begin);
 $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
