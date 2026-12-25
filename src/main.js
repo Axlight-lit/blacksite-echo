@@ -199,7 +199,7 @@ function move(dt){
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-25.3,9.1);
   if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
     if(!doorOpen && nz < -23.05) nz=camera.position.z;
-    camera.position.x=nx;camera.position.z=nz;\n  if(movingStepPlaceholder){}
+    camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;\n  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.8:2.35)){sfx('step');stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
