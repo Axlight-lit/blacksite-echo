@@ -42,7 +42,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.3));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 4));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -67,84 +67,52 @@ function initAudio(){
   if(audioContext){if(audioContext.state==='suspended')audioContext.resume();return;}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioContext=new AC();
-  masterGain=audioContext.createGain();masterGain.gain.value=.62;masterGain.connect(audioContext.destination);
-  // A layered, low facility bed. Slow modulation keeps it from sounding like a static test tone.
+  masterGain=audioContext.createGain();masterGain.gain.value=.48;masterGain.connect(audioContext.destination);
+  // Keep the existing facility drone: it is intentionally subdued and continuous.
   const low=audioContext.createOscillator(),lowGain=audioContext.createGain(),mid=audioContext.createOscillator(),midGain=audioContext.createGain();
-  const lowLfo=audioContext.createOscillator(),lowLfoGain=audioContext.createGain();
-  low.type='sine';low.frequency.value=48;lowGain.gain.value=.075;
-  mid.type='triangle';mid.frequency.value=76;midGain.gain.value=.009;
-  lowLfo.frequency.value=.13;lowLfoGain.gain.value=5;
-  lowLfo.connect(lowLfoGain);lowLfoGain.connect(low.frequency);
-  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);
-  low.start();mid.start();lowLfo.start();
+  low.type='sine';low.frequency.value=47;lowGain.gain.value=.055;
+  mid.type='triangle';mid.frequency.value=73;midGain.gain.value=.008;
+  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);low.start();mid.start();
   const length=audioContext.sampleRate*3,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.2;
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.18;
   const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();
-  noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=210;windGain.gain.value=.045;
+  noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=220;windGain.gain.value=.045;
   noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;
 }
-function noiseHit({duration=.12,lowpass=1000,volume=.05,highpass=45,attack=.003}={}){
+function foley(kind='soft',intensity=1){
   if(!audioContext||!masterGain)return;
-  const now=audioContext.currentTime,length=Math.max(1,Math.floor(audioContext.sampleRate*duration));
+  const now=audioContext.currentTime;
+  const duration=kind==='step'?.16:kind==='heavy'?.42:.1;
+  const length=Math.max(1,Math.floor(audioContext.sampleRate*duration));
   const buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++){const p=i/length;data[i]=(Math.random()*2-1)*Math.pow(1-p,2.4);}
+  // Irregular, quickly decaying noise gives a soft physical contact rather than a beep.
+  let smooth=0;
+  for(let i=0;i<length;i++){
+    const p=i/length;smooth=smooth*.72+(Math.random()*2-1)*.28;
+    const envelope=Math.pow(1-p,kind==='heavy'?1.45:2.8);
+    data[i]=smooth*envelope;
+  }
   const source=audioContext.createBufferSource(),low=audioContext.createBiquadFilter(),high=audioContext.createBiquadFilter(),gain=audioContext.createGain();
-  source.buffer=buffer;low.type='lowpass';low.frequency.value=lowpass;low.Q.value=.55;
-  high.type='highpass';high.frequency.value=highpass;gain.gain.setValueAtTime(.0001,now);
-  gain.gain.linearRampToValueAtTime(volume,now+attack);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  source.buffer=buffer;low.type='lowpass';low.frequency.value=kind==='step'?420:kind==='heavy'?260:1050;
+  high.type='highpass';high.frequency.value=kind==='step'?38:kind==='heavy'?28:120;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime((kind==='step'?.12:kind==='heavy'?.15:.055)*intensity,now+.008);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
   source.connect(high);high.connect(low);low.connect(gain);gain.connect(masterGain);source.start(now);source.stop(now+duration+.01);
 }
-function lowImpact({frequency=76,volume=.07,duration=.12,slide=.55}={}){
-  if(!audioContext||!masterGain)return;
-  const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
-  osc.type='sine';osc.frequency.setValueAtTime(frequency,now);osc.frequency.exponentialRampToValueAtTime(Math.max(28,frequency*slide),now+duration);
-  filter.type='lowpass';filter.frequency.value=180;gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+duration+.015);
-}
-function metalTick({frequency=620,volume=.018,duration=.055}={}){
-  if(!audioContext||!masterGain)return;
-  const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
-  osc.type='triangle';osc.frequency.setValueAtTime(frequency,now);osc.frequency.exponentialRampToValueAtTime(frequency*.62,now+duration);
-  filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=2.5;
-  gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  osc.connect(filter);filter.connect(gain);gain.connect(masterGain);osc.start(now);osc.stop(now+duration+.01);
-}
-function sfx(kind, sprinting=false){
+function sfx(kind,sprinting=false){
   if(!audioContext||!masterGain)return;
   if(kind==='step'){
-    const running=sprinting,side=stepSide++%2;
-    // Footfall: weighty heel impact, dusty sole contact, and a tiny alternating shoe scrape.
-    lowImpact({frequency:running?91:78,volume:running?.105:.082,duration:running?.105:.13,slide:.38});
-    noiseHit({duration:running?.105:.09,lowpass:running?520:430,highpass:55,volume:running?.09:.072});
-    if(side===0)noiseHit({duration:.055,lowpass:1700,highpass:700,volume:.022});
-    else noiseHit({duration:.07,lowpass:950,highpass:180,volume:.025});
+    const side=stepSide++%2;
+    foley('step',sprinting?1.12:1);
+    // Alternate a faint sole drag so the steps don't sound like identical game ticks.
+    if(side===1)foley('soft',.28);
     return;
   }
-  if(kind==='torch'){
-    noiseHit({duration:.075,lowpass:1250,highpass:180,volume:.055});
-    lowImpact({frequency:115,volume:.035,duration:.055,slide:.65});
-    metalTick({frequency:760,volume:.012,duration:.035});return;
-  }
-  if(kind==='pickup'){
-    noiseHit({duration:.19,lowpass:1900,highpass:260,volume:.052});
-    noiseHit({duration:.09,lowpass:680,highpass:90,volume:.035});
-    metalTick({frequency:980,volume:.009,duration:.045});return;
-  }
-  if(kind==='denied'){
-    // Muted relay clunk instead of an electronic warning beep.
-    lowImpact({frequency:64,volume:.11,duration:.2,slide:.42});
-    noiseHit({duration:.16,lowpass:290,highpass:42,volume:.075});return;
-  }
-  if(kind==='power'){
-    lowImpact({frequency:54,volume:.12,duration:.55,slide:.45});
-    noiseHit({duration:.5,lowpass:430,highpass:35,volume:.065});
-    metalTick({frequency:180,volume:.018,duration:.28});return;
-  }
-  if(kind==='door'){
-    lowImpact({frequency:43,volume:.15,duration:.8,slide:.4});
-    noiseHit({duration:.72,lowpass:360,highpass:32,volume:.085});
-    metalTick({frequency:145,volume:.025,duration:.55});
-  }
+  if(kind==='torch'){foley('soft',.8);return;}
+  if(kind==='pickup'){foley('soft',.72);return;}
+  if(kind==='denied'){foley('heavy',.45);return;}
+  if(kind==='power'){foley('heavy',.8);return;}
+  if(kind==='door'){foley('heavy',1);setTimeout(()=>foley('soft',.5),170);}
 }
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
@@ -323,4 +291,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2.3))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,4))});
