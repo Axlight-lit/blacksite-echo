@@ -295,11 +295,7 @@ box(2.1,1.05,.08,mats.dark,0,2.25,8.77);
 for(let i=0;i<3;i++)box(.48,.62,.018,woodMat,-.62+i*.62,2.25,8.715);
 box(1.6,.55,.06,mats.dark,-5.85,2.35,-.8);
 for(let i=0;i<4;i++)box(.23,.32,.012,woodMat,-6.35+i*.33,2.35,-.76);
-// A toppled chair and a few low-detail paper/debris shapes.
-for(const [x,z,r] of [[-4.1,1.1,.3],[3.1,-4.4,-.4],[-.8,-5.5,.2],[5.5,5,-.2]]){
-  const paper=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3),new THREE.MeshStandardMaterial({color:0xaaa58e,roughness:1,side:THREE.DoubleSide}));
-  paper.rotation.x=-Math.PI/2;paper.rotation.z=r;paper.position.set(x,.006,z);scene.add(paper);
-}
+// Loose decorative debris removed: the lobby floor stays clear and readable.
 // Additional architectural detail: wall sconces, floor joints, acoustic ceiling panels and an office entry frame.
 const sconceGlow = new THREE.MeshStandardMaterial({color:0xb8d8c1,emissive:0x6b9d7a,emissiveIntensity:1.1,roughness:.4});
 for(const side of [-1,1]){
@@ -460,15 +456,13 @@ function move(dt){
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
-  const lobbyWidth=THREE.MathUtils.lerp(6.35,1.68,THREE.MathUtils.smoothstep(nz,-8.5,-10.5));
+  const lobbyWidth=1.68+(6.35-1.68)*(1-THREE.MathUtils.smoothstep(nz,-10.5,-8.5));
   let nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   if(!doorOpen&&nz<-39.05)nz=camera.position.z;
   // Resolve each axis separately so the player slides along walls instead of sticking or clipping through.
   if(collidesAt(nx,camera.position.z))nx=camera.position.x;
   if(collidesAt(nx,nz))nz=camera.position.z;
   camera.position.x=nx;camera.position.z=nz;
-  if(nx===camera.position.x&&Math.abs(velocityX)>0.01)velocityX=0;
-  if(nz===camera.position.z&&Math.abs(velocityZ)>0.01)velocityZ=0;
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
   if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(wantsSprint?1.55:1.35)){sfx('step',wantsSprint);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
