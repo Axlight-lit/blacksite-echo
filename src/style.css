@@ -104,3 +104,14 @@ body.game-active #hud{opacity:1}
  .equipment{right:12px;bottom:12px;gap:9px;font-size:7px;padding:8px}
  .stamina-unit{width:76px}
 }
+
+#pausePanel{align-items:center;justify-content:center;padding:24px;background:rgba(2,7,6,.88);backdrop-filter:blur(7px)}
+#pausePanel .panel-card{position:relative;width:min(520px,92vw);padding:clamp(26px,5vw,44px);background:linear-gradient(145deg,rgba(15,25,20,.98),rgba(5,11,9,.98));border:1px solid rgba(174,205,177,.34);box-shadow:0 24px 90px #000c}
+#pausePanel .panel-card:before{content:"BLACKSITE-09  /  INTERNAL SYSTEM";display:block;margin-bottom:28px;padding-bottom:12px;border-bottom:1px solid #b7cdb52b;color:#a8c2aa;font-size:8px;letter-spacing:2px}
+#pausePanel .eyebrow{font-size:8px;letter-spacing:2.5px;color:#9db79f}
+#pausePanel h1{font:800 clamp(56px,9vw,76px)/.9 'Barlow Condensed',sans-serif;letter-spacing:2px;margin:15px 0 12px;color:#edf2e9}
+#pausePanel .intro{max-width:360px;font-size:10px;line-height:1.9;color:#b8c5b8;margin:0 0 28px}
+#pausePanel .primary{min-width:210px;padding:15px 19px;background:#d8e3d7;color:#101711;border:0;font-size:9px;font-weight:600;letter-spacing:1.6px;transition:background .2s,transform .2s}
+#pausePanel .primary:hover{background:#f0f4ec;transform:translateY(-2px)}
+#pausePanel .pause-meta{display:flex;justify-content:space-between;gap:14px;margin-top:24px;padding-top:14px;border-top:1px solid #b7cdb526;color:#829487;font-size:7px;letter-spacing:1.2px}
+@media(max-width:640px){#pausePanel .panel-card{padding:26px}#pausePanel .pause-meta{flex-direction:column;gap:8px}}
