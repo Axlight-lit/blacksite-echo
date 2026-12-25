@@ -42,7 +42,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -72,8 +72,34 @@ function initAudio(){
   const length=audioContext.sampleRate*2,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.22;
   const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=260;windGain.gain.value=.055;noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;
 }
-function sfx(kind){if(!audioContext||!masterGain)return;const t=audioContext.currentTime;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.connect(gain);gain.connect(masterGain);let f=kind==='torch'?620:kind==='pickup'?880:kind==='power'?110:kind==='door'?68:kind==='step'?75:kind==='denied'?155:440;osc.type=kind==='step'?'triangle':'sine';osc.frequency.setValueAtTime(f,t);if(kind==='power'||kind==='door')osc.frequency.exponentialRampToValueAtTime(Math.max(30,f*.48),t+.45);else osc.frequency.exponentialRampToValueAtTime(Math.max(40,f*.72),t+.12);gain.gain.setValueAtTime(kind==='step'?.035:.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+(kind==='door'?.5:.18));osc.start(t);osc.stop(t+(kind==='door'?.52:.2));
-  if(kind==='step'){const n=audioContext.createBufferSource(),b=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.055),audioContext.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const lp=audioContext.createBiquadFilter(),g=audioContext.createGain();lp.type='lowpass';lp.frequency.value=180;g.gain.value=.055;n.buffer=b;n.connect(lp);lp.connect(g);g.connect(masterGain);n.start();}
+function noiseHit({duration=.09,lowpass=900,volume=.05,highpass=70}={}){
+  if(!audioContext||!masterGain)return;
+  const length=Math.max(1,Math.floor(audioContext.sampleRate*duration));
+  const buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<length;i++){const fade=Math.pow(1-i/length,2);data[i]=(Math.random()*2-1)*fade;}
+  const source=audioContext.createBufferSource(),low=audioContext.createBiquadFilter(),high=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+  source.buffer=buffer;low.type='lowpass';low.frequency.value=lowpass;high.type='highpass';high.frequency.value=highpass;gain.gain.value=volume;
+  source.connect(high);high.connect(low);low.connect(gain);gain.connect(masterGain);source.start();
+}
+function sfx(kind, sprinting=false){
+  if(!audioContext||!masterGain)return;
+  if(kind==='step'){
+    // A soft shoe-on-concrete thud with a little gritty sole scuff, never a pitched beep.
+    noiseHit({duration:sprinting?.12:.085,lowpass:sprinting?420:560,highpass:42,volume:sprinting?.085:.055});
+    if(Math.random()>.35)noiseHit({duration:.045,lowpass:1500,highpass:420,volume:.018});
+    return;
+  }
+  if(kind==='torch'){noiseHit({duration:.055,lowpass:1700,highpass:240,volume:.055});return;}
+  if(kind==='pickup'){noiseHit({duration:.12,lowpass:1150,highpass:180,volume:.065});return;}
+  if(kind==='denied'){noiseHit({duration:.16,lowpass:360,highpass:55,volume:.09});return;}
+  const t=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
+  osc.connect(gain);gain.connect(masterGain);
+  const f=kind==='power'?92:kind==='door'?58:130;
+  osc.type='sawtooth';osc.frequency.setValueAtTime(f,t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(28,f*.48),t+(kind==='door'?.7:.5));
+  gain.gain.setValueAtTime(kind==='power'?.035:.045,t);
+  gain.gain.exponentialRampToValueAtTime(.001,t+(kind==='door'?.75:.55));
+  osc.start(t);osc.stop(t+(kind==='door'?.76:.56));
 }
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
@@ -162,7 +188,7 @@ const blockers=[{x:1.62,z:-3.4,r:.45}];
 function showToast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function objective(msg){$('#objectiveText').textContent=msg}
 function setPaused(v){paused=v;$('#pausePanel').classList.toggle('hidden',!v);if(v&&document.pointerLockElement)document.exitPointerLock();if(!v&&started)renderer.domElement.requestPointerLock?.()}
-function begin(){initAudio();sfx('torch');started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
+function begin(){initAudio();started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
 $('#startButton').addEventListener('click',begin);
 $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
@@ -217,7 +243,7 @@ function move(dt){
     camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
-  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.8:2.35)){sfx('step');stepDistance=0;}}else stepDistance=0;
+  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.55:1.35)){sfx('step',keys.ShiftLeft||keys.ShiftRight);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
   const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
@@ -249,4 +275,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
