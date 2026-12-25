@@ -29,7 +29,7 @@ root.innerHTML = `
         <div class="menu-hint">NEW CONTRACTOR // ETHAN COLE<br>PRESS TO ENTER BLACKSITE-09</div>
       </div>
       <div class="menu-footer">
-        <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>ESC</b> PAUSE</span></div>
+        <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>`</b> PAUSE</span></div>
         <div class="menu-version">BUILD 0.5.0 <i></i> PRE-ALPHA</div>
       </div>
     </div>
@@ -45,9 +45,10 @@ root.innerHTML = `
   </section>
   <section class="panel hidden" id="pausePanel">
     <div class="panel-card">
-      <div class="eyebrow">BLACKSITE-09 // SESSION PAUSED</div><h1 style="font-size:48px">PAUSED</h1>
-      <p class="intro">The facility is still here when you return.</p>
-      <button class="primary" id="resumeButton">RETURN TO SHIFT</button>
+      <div class="eyebrow">SESSION SUSPENDED // LOCAL TERMINAL</div><h1>PAUSED</h1>
+      <p class="intro">Your shift is on hold. Facility systems remain active.</p>
+      <button class="primary" id="resumeButton">RESUME SHIFT</button>
+      <div class="pause-meta"><span>RESUME: CLICK BUTTON</span><span>PAUSE KEY: `</span></div>
     </div>
   </section>
 `;
@@ -59,7 +60,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.25));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -159,7 +160,7 @@ function sfx(kind,sprinting=false){
   }
 }
 const dustGeometry = new THREE.BufferGeometry();
-const dustCount = 260;
+const dustCount = 0;
 const dustPositions = new Float32Array(dustCount * 3);
 for(let i=0;i<dustCount;i++){dustPositions[i*3]=(Math.random()-.5)*12.8;dustPositions[i*3+1]=Math.random()*2.8+.15;dustPositions[i*3+2]=-41+Math.random()*50;}
 dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
@@ -167,11 +168,11 @@ const dust = new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xaab
 scene.add(dust);
 
 function makeSurfaceTexture(base, grout, seed=1){
-  const c=document.createElement('canvas');c.width=2048;c.height=2048;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,2048,2048);
+  const c=document.createElement('canvas');c.width=512;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
   let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
-  for(let i=0;i<150000;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.045)';const x=rand()*2048,y=rand()*2048,w=1+rand()*3;ctx.fillRect(x,y,w,w);}
-  if(grout){ctx.strokeStyle=grout;ctx.lineWidth=3;for(let y=0;y<=2048;y+=512){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(2048,y);ctx.stroke();}for(let x=0;x<=2048;x+=512){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,2048);ctx.stroke();}}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);return t;
+  for(let i=0;i<6500;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.045)';const x=rand()*512,y=rand()*512,w=1+rand()*1.5;ctx.fillRect(x,y,w,w);}
+  if(grout){ctx.strokeStyle=grout;ctx.lineWidth=1;for(let y=0;y<=512;y+=128){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y);ctx.stroke();}for(let x=0;x<=512;x+=128){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,512);ctx.stroke();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);return t;
 }
 const floorMap=makeSurfaceTexture('#343b38','rgba(13,20,18,.42)',18);floorMap.repeat.set(3.5,5.5);
 const wallMap=makeSurfaceTexture('#59615b',null,42);wallMap.repeat.set(2.2,1.4);
@@ -179,8 +180,8 @@ const darkMap=makeSurfaceTexture('#202a27',null,91);darkMap.repeat.set(2,2);
 const woodMap=makeSurfaceTexture('#514b3d','rgba(18,16,12,.28)',27);woodMap.repeat.set(2,1);
 const mats = {
   floor: new THREE.MeshStandardMaterial({color:0x9aa09a,map:floorMap,roughness:.92}),
-  wall: new THREE.MeshStandardMaterial({color:0xa0a59b,map:wallMap,roughness:.96,bumpMap:wallMap,bumpScale:.028}),
-  dark: new THREE.MeshStandardMaterial({color:0x778079,map:darkMap,roughness:.92,bumpMap:darkMap,bumpScale:.018}),
+  wall: new THREE.MeshStandardMaterial({color:0xa0a59b,map:wallMap,roughness:.96}),
+  dark: new THREE.MeshStandardMaterial({color:0x778079,map:darkMap,roughness:.92}),
   metal: new THREE.MeshStandardMaterial({color:0x9ba39c,metalness:.58,roughness:.52}),
   trim: new THREE.MeshStandardMaterial({color:0xb2b8ad,metalness:.32,roughness:.55}),
   glass: new THREE.MeshStandardMaterial({color:0x33484a,metalness:.25,roughness:.18,transparent:true,opacity:.62,emissive:0x152a29}),
@@ -224,7 +225,7 @@ for(let z=7;z>=-7;z-=3.5){
 }
 // Lobby ceiling panels and a few failed fluorescent fixtures.
 const lampGlow=new THREE.MeshBasicMaterial({color:0xd7e4d8});
-for(const [x,z] of [[-4.5,5],[0,5],[4.5,5],[-4.5,0],[0,0],[4.5,0],[-4.5,-5],[0,-5],[4.5,-5]]){
+for(const [x,z] of [[-4.5,5],[4.5,5],[0,0],[-4.5,-5],[4.5,-5]]){
   lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?3.6:4.7);
   box(1.35,.035,.28,mats.dark,x,3.28,z);
   box(1.08,.018,.12,lampGlow,x,3.255,z);
@@ -293,8 +294,6 @@ for(let i=0;i<3;i++)box(.48,.62,.018,woodMat,-.62+i*.62,2.25,8.715);
 box(1.6,.55,.06,mats.dark,-5.85,2.35,-.8);
 for(let i=0;i<4;i++)box(.23,.32,.012,woodMat,-6.35+i*.33,2.35,-.76);
 // A toppled chair and a few low-detail paper/debris shapes.
-const chair=box(.62,.12,.62,mats.dark,1.9,.22,2.2,true);chair.rotation.z=.28;
-box(.08,.8,.08,mats.metal,1.9,.62,2.48).rotation.z=.28;
 for(const [x,z,r] of [[-4.1,1.1,.3],[3.1,-4.4,-.4],[-.8,-5.5,.2],[5.5,5,-.2]]){
   const paper=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3),new THREE.MeshStandardMaterial({color:0xaaa58e,roughness:1,side:THREE.DoubleSide}));
   paper.rotation.x=-Math.PI/2;paper.rotation.z=r;paper.position.set(x,.006,z);scene.add(paper);
@@ -305,7 +304,6 @@ for(const side of [-1,1]){
   for(const z of [6.2,1.8,-3.2,-6.4]){
     box(.12,.62,.48,mats.dark,side*6.96,2.05,z);
     box(.035,.38,.25,sconceGlow,side*6.88,2.05,z);
-    const bounce=new THREE.PointLight(0xb9d8c2,1.05,8,1.8);bounce.position.set(side*6.55,2.05,z);scene.add(bounce);lobbyLights.push(bounce);bounce.userData.base=1.05;bounce.userData.phase=Math.random()*6.28;
   }
 }
 for(const x of [-5.35,-3.15])box(.12,2.35,.16,mats.trim,x,1.18,-7.45);
@@ -333,14 +331,6 @@ const phone= new THREE.Group();phone.position.set(-3.55,1.08,-.72);scene.add(pho
 const phoneBase=new THREE.Mesh(new RoundedBoxGeometry(.34,.08,.24,3,.035),chairMetal);phone.add(phoneBase);
 const phoneHandset=new THREE.Mesh(new RoundedBoxGeometry(.3,.055,.075,3,.025),mats.dark);phoneHandset.position.set(0,.09,-.01);phoneHandset.rotation.z=.06;phone.add(phoneHandset);
 for(let row=0;row<3;row++)for(let col=0;col<3;col++){const key=new THREE.Mesh(new THREE.BoxGeometry(.035,.012,.025),mats.trim);key.position.set(-.08+col*.08,.05,.055+row*.045);phone.add(key);}
-const plantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.32,12),new THREE.MeshStandardMaterial({color:0x514c40,roughness:.9}));plantPot.position.set(-5.8,.16,5.8);scene.add(plantPot);
-const plantSoil=new THREE.Mesh(new THREE.CircleGeometry(.17,12),new THREE.MeshStandardMaterial({color:0x171b16}));plantSoil.rotation.x=-Math.PI/2;plantSoil.position.set(-5.8,.325,5.8);scene.add(plantSoil);
-for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.075,.72,6),new THREE.MeshStandardMaterial({color:i%2?0x39493b:0x53604a,roughness:1}));leaf.position.set(-5.8+Math.cos(i*6.28/7)*.12,.66,5.8+Math.sin(i*6.28/7)*.12);leaf.rotation.z=Math.cos(i*6.28/7)*.55;leaf.rotation.x=Math.sin(i*6.28/7)*.55;scene.add(leaf);}
-for(const z of [4.4,-1.8,-6.2]){
-  softBox(1.15,.045,.72,mats.dark,4.5,3.47,z,.035);
-  for(let i=0;i<6;i++)box(.025,.025,.58,mats.metal,4.5-.42+i*.168,3.5,z);
-}
-
 // Corridor retains the existing route and gameplay beats beyond the lobby.
 box(4,.18,36,mats.floor,0,-.1,-25,true);
 box(4,.18,36,mats.dark,0,3.18,-25);
@@ -400,9 +390,9 @@ function begin(){initAudio();started=true;document.body.classList.add('game-acti
 $('#startButton').addEventListener('click',begin);
 $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused)showToast('CLICK THE SCENE TO REFOCUS');});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?58:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Backquote'&&started&&!ending){e.preventDefault();setPaused(!paused)}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?58:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
@@ -501,4 +491,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2.25))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,1.5))});
