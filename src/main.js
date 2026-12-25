@@ -337,8 +337,7 @@ const plantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.32,12),new THRE
 const plantSoil=new THREE.Mesh(new THREE.CircleGeometry(.17,12),new THREE.MeshStandardMaterial({color:0x171b16}));plantSoil.rotation.x=-Math.PI/2;plantSoil.position.set(-5.8,.325,5.8);scene.add(plantSoil);
 for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.075,.72,6),new THREE.MeshStandardMaterial({color:i%2?0x39493b:0x53604a,roughness:1}));leaf.position.set(-5.8+Math.cos(i*6.28/7)*.12,.66,5.8+Math.sin(i*6.28/7)*.12);leaf.rotation.z=Math.cos(i*6.28/7)*.55;leaf.rotation.x=Math.sin(i*6.28/7)*.55;scene.add(leaf);}
 for(const z of [4.4,-1.8,-6.2]){
-  const vent=new THREE.Group();vent.position.set(4.5,3.47,z);scene.add(vent);
-  softBox(1.15,.045,.72,mats.dark,0,0,0,.035); 
+  softBox(1.15,.045,.72,mats.dark,4.5,3.47,z,.035);
   for(let i=0;i<6;i++)box(.025,.025,.58,mats.metal,4.5-.42+i*.168,3.5,z);
 }
 
