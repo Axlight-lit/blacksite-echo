@@ -37,3 +37,15 @@ h1 span{display:block;color:#91a89d}
 #toast.show{opacity:1}
 #pausePanel .panel-card{width:min(420px,100%)}
 @media(max-width:600px){.topline{top:14px;left:14px;right:14px}.brand{font-size:17px}.status{font-size:8px}.objective{left:14px;bottom:16px}.controls{grid-template-columns:1fr 1fr}}
+
+
+/* Equipment HUD */
+.equipment{
+  position:fixed;right:24px;bottom:24px;z-index:5;display:flex;gap:18px;
+  padding:10px 13px;border:1px solid rgba(151,190,171,.22);
+  background:rgba(5,12,13,.72);backdrop-filter:blur(8px);
+  color:#b5c9bd;font:600 10px/1.2 monospace;letter-spacing:.12em;
+  box-shadow:0 8px 30px rgba(0,0,0,.24)
+}
+.equipment span+span{color:#82978d}
+@media(max-width:640px){.equipment{right:12px;bottom:12px;gap:9px;font-size:9px;padding:8px}}
