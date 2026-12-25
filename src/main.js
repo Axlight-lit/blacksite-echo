@@ -177,9 +177,12 @@ function move(dt){
   if(dir.lengthSq()>0){
     dir.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?4.3:2.75)*dt);
     const nx=THREE.MathUtils.clamp(camera.position.x+dir.x,-1.65,1.65);
-    const nz=THREE.MathUtils.clamp(camera.position.z+dir.z,-25.3,9.1);
-    // Keep the console alcove from becoming a movement trap.
-    if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){camera.position.x=nx;camera.position.z=nz}
+    let nz=THREE.MathUtils.clamp(camera.position.z+dir.z,-25.3,9.1);
+    // Keep the console alcove from becoming a movement trap and the security door solid until unlocked.
+    if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
+      if(!doorOpen && nz < -23.05) nz=camera.position.z;
+      camera.position.x=nx;camera.position.z=nz;
+    }
   }
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
