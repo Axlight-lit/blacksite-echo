@@ -14,31 +14,33 @@ root.innerHTML = `
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
-  <section class="panel" id="startPanel">
-    <div class="panel-card terminal-shell">
-      <div class="terminal-header"><span>BLACKSITE-09 // PERSONNEL INTAKE TERMINAL</span><span class="terminal-online">● LOCAL SYSTEM</span></div>
-      <div class="terminal-body">
-        <div class="terminal-main">
-          <div class="eyebrow">CONTRACTOR INTAKE // FILE 0017</div>
-          <h1>BLACKSITE<span>: ECHO</span></h1>
-          <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
-          <div class="lobby-divider"><span>EMPLOYEE: ETHAN COLE</span><span>STATUS: CLEARED</span></div>
-          <p class="intro">CONTRACT MAINTENANCE // NIGHT ASSIGNMENT<br>One shift. One isolated research facility. A paycheck he can't afford to turn down.<br><br>Your assignment: retrieve the maintenance keycard, restore auxiliary power, and report to the restricted sector.</p>
-          <div class="start-row"><button class="primary" id="startButton">BEGIN SHIFT</button><span class="start-note">PRESS TO INITIALIZE<br>PERSONNEL SESSION</span></div>
-        </div>
-        <aside class="terminal-side">
-          <div class="terminal-label">FACILITY STATUS</div>
-          <div class="terminal-status"><i></i> SITE CONNECTION: UNSTABLE</div>
-          <div class="terminal-status"><i></i> MAIN POWER: OFFLINE</div>
-          <div class="terminal-status"><i></i> SECURITY: LOCKDOWN</div>
-          <div class="terminal-divider"></div>
-          <div class="terminal-label">ASSIGNED EQUIPMENT</div>
-          <div class="terminal-equipment">01 // MAINTENANCE KEYCARD<br>02 // PORTABLE FLASHLIGHT<br>03 // SERVICE ACCESS</div>
-          <div class="terminal-stamp">BLACKSITE-09<br><strong>AUTHORIZED PERSONNEL ONLY</strong></div>
-        </aside>
+  <section class="panel cinematic-menu" id="startPanel">
+    <div class="menu-shade"></div>
+    <div class="menu-content">
+      <div class="menu-topline"><span>BLACKSITE-09 <i>/</i> RESEARCH FACILITY</span><span class="menu-status"><b></b> SIGNAL UNSTABLE</span></div>
+      <div class="menu-title">
+        <div class="menu-kicker">A FACILITY THAT SHOULD HAVE STAYED BURIED</div>
+        <h1>BLACKSITE<span>: ECHO</span></h1>
+        <p>One shift. One empty facility. Something has been waiting for you.</p>
       </div>
-      <div class="terminal-footer"><div class="controls"><div><b>W A S D</b> MOVE</div><div><b>MOUSE</b> LOOK</div><div><b>E</b> INTERACT</div><div><b>SHIFT</b> SPRINT</div><div><b>F</b> FLASHLIGHT</div><div><b>ESC</b> PAUSE</div></div><div class="menu-meta"><span>BUILD 0.4.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div></div>
+      <div class="menu-actions">
+        <button class="primary" id="startButton"><span>BEGIN SHIFT</span><b>→</b></button>
+        <div class="menu-hint">NEW CONTRACTOR // ETHAN COLE<br>PRESS TO ENTER BLACKSITE-09</div>
+      </div>
+      <div class="menu-footer">
+        <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>ESC</b> PAUSE</span></div>
+        <div class="menu-version">BUILD 0.5.0 <i></i> PRE-ALPHA</div>
+      </div>
     </div>
+    <aside class="menu-intel">
+      <div class="intel-top">INTERNAL SECURITY // 09</div>
+      <div class="intel-mark">09</div>
+      <div class="intel-rule"></div>
+      <div class="intel-row"><span>FACILITY</span><strong>BLACKSITE-09</strong></div>
+      <div class="intel-row"><span>POWER GRID</span><strong class="warn">UNSTABLE</strong></div>
+      <div class="intel-row"><span>PERSONNEL</span><strong>1 ASSIGNED</strong></div>
+      <div class="intel-bottom">“THANK YOU FOR<br>LETTING ME IN.”</div>
+    </aside>
   </section>
   <section class="panel hidden" id="pausePanel">
     <div class="panel-card">
@@ -56,7 +58,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 6));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -65,9 +67,9 @@ renderer.toneMappingExposure = 1.12;
 root.prepend(renderer.domElement);
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight(0xb9c9c4, 0x26302d, 0.62));
-const ambient = new THREE.AmbientLight(0x9eaaa0, 0.48); scene.add(ambient);
-const playerLamp = new THREE.PointLight(0xd6e6d9, 0.62, 7, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+scene.add(new THREE.HemisphereLight(0xd5e2d9, 0x35403a, 0.92));
+const ambient = new THREE.AmbientLight(0xaab9ae, 0.78); scene.add(ambient);
+const playerLamp = new THREE.PointLight(0xd6e6d9, 0.9, 9, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
 // Player-mounted flashlight: a focused beam with soft distance falloff.
 const flashlight = new THREE.SpotLight(0xe0f0e8, 0, 22, Math.PI / 6.2, .55, 1.15);
 flashlight.position.set(0, 0, 0);
@@ -115,43 +117,44 @@ function tone({freq=120,end=80,duration=.2,volume=.04,type='sine',delay=0,filter
 }
 function sfx(kind,sprinting=false){
   if(!audioContext||!masterGain)return;
-  // Foley-first sound design: soft transients, restrained low-end and no arcade-like confirmation beeps.
+  const variation=.88+Math.random()*.24;
   if(kind==='step'){
-    const side=stepSide++%2;
-    noiseBurst({duration:sprinting?.19:.16,volume:sprinting?.095:.065,low:38,high:430,decay:2.5});
-    tone({freq:58+(side*5),end:34,duration:.14,volume:.026,type:'sine',filter:125});
-    if(side===1)noiseBurst({duration:.11,volume:.018,low:520,high:1450,decay:3,delay:.045});
+    const hard=Math.random()>.48;
+    noiseBurst({duration:sprinting?.23:.18,volume:(sprinting?.105:.075)*variation,low:hard?55:95,high:hard?620:980,decay:hard?2.1:2.8});
+    tone({freq:hard?72:108,end:hard?38:58,duration:.12,volume:.035,type:'triangle',filter:hard?155:240});
+    noiseBurst({duration:.07,volume:.022,low:1100,high:3300,decay:3.4,delay:.025});
+    if(sprinting)noiseBurst({duration:.13,volume:.027,low:35,high:180,decay:1.8,delay:.08});
     return;
   }
   if(kind==='torch'){
-    noiseBurst({duration:.035,volume:.035,low:700,high:2400,decay:2});
-    noiseBurst({duration:.065,volume:.026,low:180,high:850,decay:2.6,delay:.045});
-    tone({freq:185,end:105,duration:.075,volume:.012,type:'triangle',filter:420,delay:.018});
+    noiseBurst({duration:.022,volume:.065,low:900,high:4200,decay:1.7});
+    tone({freq:310,end:125,duration:.09,volume:.028,type:'square',filter:620,delay:.012});
+    noiseBurst({duration:.09,volume:.03,low:120,high:520,decay:2.8,delay:.035});
     return;
   }
   if(kind==='pickup'){
-    noiseBurst({duration:.12,volume:.035,low:180,high:1100,decay:1.8});
-    noiseBurst({duration:.075,volume:.022,low:1200,high:3600,decay:3,delay:.09});
-    tone({freq:285,end:175,duration:.12,volume:.018,type:'sine',filter:650,delay:.025});
+    noiseBurst({duration:.055,volume:.052,low:500,high:2600,decay:2.1});
+    noiseBurst({duration:.14,volume:.032,low:120,high:850,decay:2.5,delay:.045});
+    tone({freq:420,end:235,duration:.1,volume:.024,type:'triangle',filter:900,delay:.02});
     return;
   }
   if(kind==='denied'){
-    noiseBurst({duration:.16,volume:.05,low:75,high:390,decay:1.6});
-    tone({freq:92,end:66,duration:.24,volume:.04,type:'sawtooth',filter:190,delay:.025});
+    tone({freq:74,end:48,duration:.32,volume:.065,type:'sawtooth',filter:145});
+    noiseBurst({duration:.25,volume:.045,low:45,high:240,decay:1.3,delay:.04});
     return;
   }
   if(kind==='power'){
-    tone({freq:39,end:67,duration:1.15,volume:.065,type:'sawtooth',filter:135});
-    noiseBurst({duration:.8,volume:.055,low:48,high:510,decay:.65,delay:.08});
-    noiseBurst({duration:.42,volume:.038,low:650,high:2100,decay:2.1,delay:.72});
-    tone({freq:118,end:54,duration:.6,volume:.025,type:'sine',filter:220,delay:1.05});
+    tone({freq:34,end:83,duration:1.45,volume:.085,type:'sawtooth',filter:190});
+    noiseBurst({duration:1.2,volume:.075,low:32,high:540,decay:.5,delay:.08});
+    tone({freq:190,end:62,duration:.72,volume:.04,type:'triangle',filter:360,delay:.8});
+    noiseBurst({duration:.32,volume:.055,low:780,high:3600,decay:2.3,delay:1.25});
     return;
   }
   if(kind==='door'){
-    noiseBurst({duration:1.25,volume:.085,low:32,high:260,decay:.45});
-    tone({freq:44,end:29,duration:1.35,volume:.075,type:'sawtooth',filter:95,delay:.03});
-    noiseBurst({duration:.62,volume:.05,low:180,high:780,decay:.8,delay:.68});
-    tone({freq:78,end:42,duration:.48,volume:.026,type:'sine',filter:150,delay:1.05});
+    noiseBurst({duration:1.5,volume:.11,low:28,high:190,decay:.42});
+    tone({freq:39,end:24,duration:1.65,volume:.09,type:'sawtooth',filter:105,delay:.025});
+    noiseBurst({duration:.8,volume:.075,low:160,high:1100,decay:.65,delay:.68});
+    tone({freq:112,end:36,duration:.55,volume:.04,type:'triangle',filter:220,delay:1.28});
   }
 }
 const dustGeometry = new THREE.BufferGeometry();
@@ -163,11 +166,11 @@ const dust = new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xaab
 scene.add(dust);
 
 function makeSurfaceTexture(base, grout, seed=1){
-  const c=document.createElement('canvas');c.width=1024;c.height=1024;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,1024,1024);
+  const c=document.createElement('canvas');c.width=2048;c.height=2048;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,2048,2048);
   let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
-  for(let i=0;i<52000;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.045)';const x=rand()*1024,y=rand()*1024,w=1+rand()*3;ctx.fillRect(x,y,w,w);}
-  if(grout){ctx.strokeStyle=grout;ctx.lineWidth=3;for(let y=0;y<=1024;y+=256){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1024,y);ctx.stroke();}for(let x=0;x<=1024;x+=256){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke();}}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
+  for(let i=0;i<150000;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.045)';const x=rand()*2048,y=rand()*2048,w=1+rand()*3;ctx.fillRect(x,y,w,w);}
+  if(grout){ctx.strokeStyle=grout;ctx.lineWidth=3;for(let y=0;y<=2048;y+=512){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(2048,y);ctx.stroke();}for(let x=0;x<=2048;x+=512){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,2048);ctx.stroke();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16);return t;
 }
 const floorMap=makeSurfaceTexture('#343b38','rgba(13,20,18,.42)',18);floorMap.repeat.set(3.5,5.5);
 const wallMap=makeSurfaceTexture('#59615b',null,42);wallMap.repeat.set(2.2,1.4);
@@ -175,8 +178,8 @@ const darkMap=makeSurfaceTexture('#202a27',null,91);darkMap.repeat.set(2,2);
 const woodMap=makeSurfaceTexture('#514b3d','rgba(18,16,12,.28)',27);woodMap.repeat.set(2,1);
 const mats = {
   floor: new THREE.MeshStandardMaterial({color:0x9aa09a,map:floorMap,roughness:.92}),
-  wall: new THREE.MeshStandardMaterial({color:0xa0a59b,map:wallMap,roughness:.94}),
-  dark: new THREE.MeshStandardMaterial({color:0x778079,map:darkMap,roughness:.9}),
+  wall: new THREE.MeshStandardMaterial({color:0xa0a59b,map:wallMap,roughness:.96,bumpMap:wallMap,bumpScale:.028}),
+  dark: new THREE.MeshStandardMaterial({color:0x778079,map:darkMap,roughness:.92,bumpMap:darkMap,bumpScale:.018}),
   metal: new THREE.MeshStandardMaterial({color:0x9ba39c,metalness:.58,roughness:.52}),
   trim: new THREE.MeshStandardMaterial({color:0xb2b8ad,metalness:.32,roughness:.55}),
   glass: new THREE.MeshStandardMaterial({color:0x33484a,metalness:.25,roughness:.18,transparent:true,opacity:.62,emissive:0x152a29}),
@@ -188,15 +191,15 @@ function box(w,h,d,mat,x,y,z,cast=false,receive=true){
   m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=receive; scene.add(m); return m;
 }
 const lobbyLights=[];
-function areaLight(x,y,z,color=0x9bc8b3,intensity=2.0){
-  const light = new THREE.PointLight(color,intensity,21,1.55); light.position.set(x,y,z); light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
+function areaLight(x,y,z,color=0xb9d5c3,intensity=3.0){
+  const light = new THREE.PointLight(color,intensity,25,1.35); light.position.set(x,y,z); light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
   const fixture=box(.72,.08,.24,mats.dark,x,2.94,z);
   const glow=new THREE.Mesh(new THREE.BoxGeometry(.48,.022,.14),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9})); glow.position.set(x,2.89,z); scene.add(glow);light.userData.glow=glow;
   return light;
 }
 // Main abandoned reception lobby, opening into the original maintenance corridor.
-function lobbyAreaLight(x,y,z,color=0xb8d0bf,intensity=2.65){
-  const light=new THREE.PointLight(color,intensity,25,1.45);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
+function lobbyAreaLight(x,y,z,color=0xc8dfce,intensity=4.7){
+  const light=new THREE.PointLight(color,intensity,32,1.25);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
   box(.86,.1,.3,mats.dark,x,3.34,z);
   const glow=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.18),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));glow.position.set(x,3.285,z);scene.add(glow);light.userData.glow=glow;
   return light;
@@ -217,7 +220,7 @@ for(let z=7;z>=-7;z-=3.5){
 // Lobby ceiling panels and a few failed fluorescent fixtures.
 const lampGlow=new THREE.MeshBasicMaterial({color:0xd7e4d8});
 for(const [x,z] of [[-4.5,5],[0,5],[4.5,5],[-4.5,0],[0,0],[4.5,0],[-4.5,-5],[0,-5],[4.5,-5]]){
-  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?2.0:2.65);
+  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?3.6:4.7);
   box(1.35,.035,.28,mats.dark,x,3.28,z);
   box(1.08,.018,.12,lampGlow,x,3.255,z);
 }
@@ -285,6 +288,23 @@ for(const [x,z,r] of [[-4.1,1.1,.3],[3.1,-4.4,-.4],[-.8,-5.5,.2],[5.5,5,-.2]]){
   const paper=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3),new THREE.MeshStandardMaterial({color:0xaaa58e,roughness:1,side:THREE.DoubleSide}));
   paper.rotation.x=-Math.PI/2;paper.rotation.z=r;paper.position.set(x,.006,z);scene.add(paper);
 }
+// Additional architectural detail: wall sconces, floor joints, acoustic ceiling panels and an office entry frame.
+const sconceGlow = new THREE.MeshStandardMaterial({color:0xb8d8c1,emissive:0x6b9d7a,emissiveIntensity:1.1,roughness:.4});
+for(const side of [-1,1]){
+  for(const z of [6.2,1.8,-3.2,-6.4]){
+    box(.12,.62,.48,mats.dark,side*6.96,2.05,z);
+    box(.035,.38,.25,sconceGlow,side*6.88,2.05,z);
+    const bounce=new THREE.PointLight(0xb9d8c2,1.05,8,1.8);bounce.position.set(side*6.55,2.05,z);scene.add(bounce);lobbyLights.push(bounce);bounce.userData.base=1.05;bounce.userData.phase=Math.random()*6.28;
+  }
+}
+for(const x of [-5.35,-3.15])box(.12,2.35,.16,mats.trim,x,1.18,-7.45);
+box(1.12,.12,.16,mats.trim,-4.25,2.34,-7.45);
+const officeGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.95,1.95),new THREE.MeshPhysicalMaterial({color:0x66817b,metalness:.12,roughness:.18,transmission:.28,transparent:true,opacity:.42,side:THREE.DoubleSide}));
+officeGlass.position.set(-4.25,1.2,-7.42);scene.add(officeGlass);
+for(const z of [-6.8,-5.8,-4.8])box(1.25,.035,.045,mats.trim,4.9,1.35,z);
+for(let z=8;z>=-8;z-=2)box(13.6,.008,.012,mats.metal,0,-.008,z);
+for(const x of [-5.8,-3.8,-1.8,.2,2.2,4.2,6.2])box(.012,.008,16,mats.metal,x,-.006,0);
+
 // Corridor retains the existing route and gameplay beats beyond the lobby.
 box(4,.18,36,mats.floor,0,-.1,-25,true);
 box(4,.18,36,mats.dark,0,3.18,-25);
@@ -404,12 +424,12 @@ function move(dt){
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
   if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(wantsSprint?1.55:1.35)){sfx('step',wantsSprint);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
-  const targetY=1.68+(moving?Math.sin(bobTime)*.032:0);
+  const targetY=1.68+(moving?Math.sin(bobTime)*.045:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
   smoothYaw=THREE.MathUtils.damp(smoothYaw,yaw,18,dt);
   smoothPitch=THREE.MathUtils.damp(smoothPitch,pitch,18,dt);
   camera.rotation.order='YXZ';camera.rotation.y=smoothYaw;camera.rotation.x=smoothPitch;
-  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.018:0,7,dt);
+  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.026:0,6,dt);
   camera.rotation.x+=moving?Math.sin(bobTime*.5)*.0015:0;
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
   $('#batteryState').textContent='BATTERY '+Math.round(battery)+'%';
@@ -424,10 +444,10 @@ function atmosphere(dt){
   const t=clock.elapsedTime;
   for(const light of lobbyLights){
     const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
-    const dip=wave>.91?.28:wave<-.94?.62:1;
-    const shimmer=1+Math.sin(t*29+light.userData.phase)*.035;
+    const dip=wave>.72?.18:wave<-.82?.48:.96;
+    const shimmer=1+Math.sin(t*23+light.userData.phase)*.055;
     light.intensity=light.userData.base*dip*shimmer;
-    if(light.userData.glow){light.userData.glow.material.opacity=.52+.42*dip;}
+    if(light.userData.glow){light.userData.glow.material.opacity=.34+.62*dip;}
   }
   // Slow drifting dust adds depth without expensive particle simulation.
   const a=dust.geometry.attributes.position;
@@ -443,4 +463,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,6))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,2.25))});
