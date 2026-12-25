@@ -14,7 +14,8 @@ root.innerHTML = `
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
-  <section class="panel" id="startPanel">\n    <div class="menu-grid"></div><div class="menu-mark"><strong>FACILITY 09</strong>RESTRICTED ACCESS<br>ALL ACTIVITY MONITORED</div>
+  <section class="panel" id="startPanel">
+    <div class="menu-grid"></div><div class="menu-mark"><strong>FACILITY 09</strong>RESTRICTED ACCESS<br>ALL ACTIVITY MONITORED</div>
     <div class="panel-card">
       <div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
       <h1>BLACKSITE<span>: ECHO</span></h1>
@@ -41,10 +42,9 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
