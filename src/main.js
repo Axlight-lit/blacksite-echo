@@ -8,7 +8,7 @@ root.innerHTML = `
       <div><div class="brand">BLACKSITE<span> : ECHO</span></div><div class="subbrand">BLACKSITE-09 // MAINTENANCE DIVISION</div></div>
       <div class="status">SHIFT STATUS<br><strong id="shiftStatus">ON DUTY</strong></div>
     </div>
-    <div class="objective"><div class="kicker">CURRENT ASSIGNMENT</div><div id="objectiveText">Restore power to Maintenance Sector A.</div></div>
+    <div class="objective"><div class="kicker">CURRENT ASSIGNMENT</div><div id="objectiveText">Pick up the maintenance keycard from the reception desk.</div></div>
     <div class="crosshair"></div><div class="prompt" id="prompt"></div>
     <div class="equipment"><div class="stamina-unit"><div class="meter-label"><span>STAMINA</span><strong id="staminaValue">100%</strong></div><div class="meter-track"><i id="staminaFill"></i></div></div><span id="torchState">FLASHLIGHT // OFF</span><span id="batteryState">BATTERY 100%</span></div>
     <div class="vignette"></div><div class="scanlines"></div>
@@ -168,85 +168,120 @@ function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
   const glow=new THREE.Mesh(new THREE.BoxGeometry(.38,.018,.12),new THREE.MeshBasicMaterial({color})); glow.position.set(x,2.89,z); scene.add(glow);
   return light;
 }
-// Modular corridor: 4m wide, 3.2m high, with a readable vanishing point.
-box(4,.18,36,mats.floor,0,-.1,-8,true);
-box(4,.18,36,mats.dark,0,3.18,-8);
-for(const x of [-2.08,2.08]) box(.18,3.25,36,mats.wall,x,1.52,-8,true);
-for(let z=9;z>=-25;z-=4){
+// Main abandoned reception lobby, opening into the original maintenance corridor.
+const lobbyLights=[];
+function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
+  const light=new THREE.PointLight(color,intensity,15,2);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
+  box(.72,.09,.28,mats.dark,x,3.34,z);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.54,.025,.16),new THREE.MeshBasicMaterial({color}));glow.position.set(x,3.285,z);scene.add(glow);
+  return light;
+}
+// Lobby shell: broad reception space with a low ceiling and a dark corridor throat.
+box(14,.22,18,mats.floor,0,-.13,0,true);
+box(14,.22,18,mats.dark,0,3.62,0);
+for(const x of [-7.12,7.12])box(.22,3.75,18,mats.wall,x,1.72,0,true);
+box(14,3.75,.22,mats.wall,0,1.72,8.92,true);
+for(const x of [-6.8,6.8])box(.18,.18,17.6,mats.trim,x,3.38,0);
+for(let z=7;z>=-7;z-=3.5){
+  box(13.8,.08,.12,mats.dark,0,3.48,z);
+  for(const x of [-4.7,0,4.7])box(.055,.08,.16,mats.metal,x,3.42,z-.3);
+}
+// Lobby ceiling panels and a few failed fluorescent fixtures.
+const lampGlow=new THREE.MeshBasicMaterial({color:0xb7d5c1});
+for(const [x,z] of [[-4.5,5],[0,5],[4.5,5],[-4.5,0],[0,0],[4.5,0],[-4.5,-5],[0,-5],[4.5,-5]]){
+  areaLight(x,3.3,z,0xb1d1bc,(x===0&&z===0)?.58:1.15);
+  box(1.35,.035,.28,mats.dark,x,3.28,z);
+  box(1.08,.018,.12,lampGlow,x,3.255,z);
+}
+// Reception desk, counter front, worn work surface and abandoned workstation.
+const deskMat=new THREE.MeshStandardMaterial({color:0x343c37,roughness:.94});
+const woodMat=new THREE.MeshStandardMaterial({color:0x4b4b3e,roughness:.96});
+box(3.5,.92,.92,deskMat,-2.45,.48,-.65,true);
+box(3.72,.12,1.08,woodMat,-2.45,1.0,-.65,true);
+box(3.48,.08,.08,mats.metal,-2.45,.12,-1.13);
+box(.85,.56,.55,mats.dark,-2.1,1.32,-.56,true);
+const monitor=box(.72,.48,.06,mats.screen,-2.1,1.42,-.26);
+box(.82,.07,.12,mats.dark,-2.1,1.16,-.22);
+box(.65,.035,.42,mats.dark,-3.35,1.1,-.7);
+for(let i=0;i<4;i++)box(.36,.012,.25,new THREE.MeshStandardMaterial({color:0xaaa58d,roughness:1}),-1.55+i*.12,1.07,-.8+i*.035);
+// Keycard is clearly placed on the reception counter.
+const card=box(.24,.035,.16,new THREE.MeshStandardMaterial({color:0xb6c7b7,metalness:.18,roughness:.56}),-2.95,1.095,-.76,true);
+card.rotation.y=.22;card.rotation.z=-.04;
+const cardMark=box(.085,.009,.035,mats.dark,-2.95,1.116,-.76);cardMark.rotation.y=.22;
+// Abandoned lobby seating and side tables.
+for(const x of [-5.1,4.9]){
+  box(1.75,.48,.72,deskMat,x,.48,2.5,true);
+  box(1.82,.12,.78,mats.dark,x,.77,2.5,true);
+  for(const legX of [x-.72,x+.72])for(const legZ of [2.23,2.77])box(.07,.45,.07,mats.metal,legX,.22,legZ);
+  box(.82,.72,.12,deskMat,x,.98,2.88,true);
+  box(.08,.06,.1,mats.metal,x+.45,1.35,2.8);
+}
+box(.9,.42,.7,mats.dark,4.9,.22,-2.8,true);
+box(.98,.08,.76,mats.metal,4.9,.46,-2.8);
+box(.55,.65,.08,mats.dark,4.9,.82,-3.12);
+box(.42,.34,.025,mats.screen,4.9,.86,-3.065);
+// Filing cabinets, notice board, wall signage and scattered office clutter.
+for(const x of [-6.25,6.22]){
+  for(let i=0;i<3;i++){
+    box(.58,1.35,.82,mats.dark,x,.68,-4.5+i*1.2,true);
+    for(let y of [.28,.68,1.08])box(.38,.035,.025,mats.trim,x,y,-4.075+i*1.2);
+  }
+}
+box(2.1,1.05,.08,mats.dark,0,2.25,8.77);
+for(let i=0;i<3;i++)box(.48,.62,.018,woodMat,-.62+i*.62,2.25,8.715);
+box(1.6,.55,.06,mats.dark,-5.85,2.35,-.8);
+for(let i=0;i<4;i++)box(.23,.32,.012,woodMat,-6.35+i*.33,2.35,-.76);
+// A toppled chair and a few low-detail paper/debris shapes.
+const chair=box(.62,.12,.62,mats.dark,1.9,.22,2.2,true);chair.rotation.z=.28;
+box(.08,.8,.08,mats.metal,1.9,.62,2.48).rotation.z=.28;
+for(const [x,z,r] of [[-4.1,1.1,.3],[3.1,-4.4,-.4],[-.8,-5.5,.2],[5.5,5,-.2]]){
+  const paper=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3),new THREE.MeshStandardMaterial({color:0xaaa58e,roughness:1,side:THREE.DoubleSide}));
+  paper.rotation.x=-Math.PI/2;paper.rotation.z=r;paper.position.set(x,.006,z);scene.add(paper);
+}
+// Corridor retains the existing route and gameplay beats beyond the lobby.
+box(4,.18,36,mats.floor,0,-.1,-25,true);
+box(4,.18,36,mats.dark,0,3.18,-25);
+for(const x of [-2.08,2.08])box(.18,3.25,36,mats.wall,x,1.52,-25,true);
+for(let z=-8;z>=-42;z-=4){
   box(4.15,.12,.14,mats.trim,0,2.98,z);
   box(.08,.22,3.8,mats.metal,-1.96,.16,z-1.9);
   box(.08,.22,3.8,mats.metal,1.96,.16,z-1.9);
 }
-for(const z of [7,1,-5,-11,-17,-23]) areaLight(0,3,z,0x9fc7b3,z===-11?.55:1.0);
-// Wall panels, conduit, service doors.
+for(const z of [-10,-16,-22,-28,-34,-40])areaLight(0,3,z,0x9fc7b3,z===-16?.5:.92);
 for(const side of [-1,1]){
-  for(const z of [5,0,-5,-10,-15,-20]){
+  for(const z of [-10,-15,-20,-25,-30,-35]){
     box(.025,1.45,.9,mats.metal,side*1.975,1.45,z,true);
     box(.035,.08,.5,mats.trim,side*1.95,2.16,z);
   }
-  for(let z=8;z>-24;z-=8){
-    box(.09,.09,7,mats.warning,side*1.84,2.72,z);
-  }
+  for(let z=-9;z>-40;z-=8)box(.09,.09,7,mats.warning,side*1.84,2.72,z);
 }
-// Extra industrial dressing: recessed ceiling channels, cable trays, floor seams and service hardware.
+// Ceiling cable trays and recessed floor access panels.
 const cableMat=new THREE.MeshStandardMaterial({color:0x101719,metalness:.42,roughness:.72});
 const insetMat=new THREE.MeshStandardMaterial({color:0x182322,metalness:.28,roughness:.82});
 const glowMat=new THREE.MeshStandardMaterial({color:0x9ac6b0,emissive:0x315c48,emissiveIntensity:1.15,roughness:.35});
-for(const x of [-1.48,1.48]){
-  box(.13,.12,34,cableMat,x,2.82,-8);
-  box(.045,.045,33,mats.trim,x,2.73,-8);
-}
-for(let z=7;z>=-23;z-=4){
-  // Repeated ceiling ribs create depth and a more believable modular facility.
+for(const x of [-1.48,1.48]){box(.13,.12,34,cableMat,x,2.82,-25);box(.045,.045,33,mats.trim,x,2.73,-25);}
+for(let z=-10;z>=-38;z-=4){
   box(3.92,.055,.09,mats.dark,0,3.02,z);
-  box(.72,.025,.018,glowMat,0,2.91,z-.18);
-  for(const side of [-1,1]){
-    box(.24,.52,.055,insetMat,side*1.975,1.55,z-1.15);
-    box(.035,.34,.018,mats.trim,side*1.82,1.55,z-1.15);
-  }
-}
-// Floor access plates and restrained warning markings.
-for(let z=6;z>=-22;z-=4){
+  for(const side of [-1,1]){box(.24,.52,.055,insetMat,side*1.975,1.55,z-1.15);box(.035,.34,.018,mats.trim,side*1.82,1.55,z-1.15);}
   box(1.05,.012,.72,insetMat,0,-.002,z-1.8);
-  for(const x of [-.56,.56])box(.035,.018,.035,mats.trim,x,.008,z-1.8);
 }
-// Small status lamps and ventilation housings along the upper wall.
-for(const side of [-1,1]){
-  for(const z of [3,-9,-21]){
-    box(.32,.22,.18,mats.dark,side*1.83,2.42,z);
-    box(.12,.035,.025,glowMat,side*1.83,2.43,z-.095);
-    box(.08,.48,.12,cableMat,side*1.82,2.78,z-.42);
-  }
-}
-// Distant security door and its frame.
-box(2.05,2.65,.22,mats.dark,0,1.34,-24.5,true);
-const door = box(1.78,2.42,.12,mats.metal,0,1.25,-24.34,true);
-box(2.2,.12,.2,mats.trim,0,2.72,-24.5);
-box(.08,2.7,.2,mats.trim,-1.1,1.35,-24.5); box(.08,2.7,.2,mats.trim,1.1,1.35,-24.5);
-const doorLamp= new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.08),mats.warning); doorLamp.position.set(.82,2.55,-24.2);scene.add(doorLamp);
-// Maintenance alcove and power console, on the right wall.
-box(.75,1.35,.5,mats.dark,1.62,1.2,-3.4,true);
-box(.62,.58,.12,mats.metal,1.62,1.72,-3.1,true);
-const consoleScreen=box(.42,.25,.035,mats.screen,1.62,1.78,-3.015);
-box(.14,.14,.05,mats.warning,1.35,1.28,-3.02);
-for(let i=0;i<3;i++) box(.06,.04,.04,mats.screen,1.48+i*.13,1.37,-3.0);
-// A dropped access card, deliberately visible in the light.
-const card=box(.22,.035,.14,new THREE.MeshStandardMaterial({color:0x9db7a8,metalness:.2,roughness:.5}),-.8,.13,1.1,true);
-card.rotation.y=.28; card.rotation.z=-.08;
-const cardMark=box(.08,.008,.035,mats.dark,-.8,.152,1.1); cardMark.rotation.y=.28;
-// Small environmental details.
-for(const z of [4,-4,-12,-18]){
-  box(.28,.38,.28,mats.dark,-1.7,.2,z,true);
-  box(.2,.04,.2,mats.trim,-1.7,.41,z);
-}
-const sign=box(.9,.32,.045,mats.dark,0,2.5,4);
-const signText= new THREE.Mesh(new THREE.PlaneGeometry(.76,.2),new THREE.MeshBasicMaterial({color:0x9eb3a8}));
-signText.position.set(0,2.5,3.971); scene.add(signText);
-// An intentionally incomplete silhouette at the far end: only visible for a brief beat.
+// Maintenance console moved deeper into the corridor, so the player must cross the lobby first.
+box(.75,1.35,.5,mats.dark,1.62,1.2,-13.4,true);
+box(.62,.58,.12,mats.metal,1.62,1.72,-13.1,true);
+const consoleScreen=box(.42,.25,.035,mats.screen,1.62,1.78,-13.015);
+box(.14,.14,.05,mats.warning,1.35,1.28,-13.02);
+for(let i=0;i<3;i++)box(.06,.04,.04,mats.screen,1.48+i*.13,1.37,-13.0);
+// Distant security door and frame.
+box(2.05,2.65,.22,mats.dark,0,1.34,-40.5,true);
+const door=box(1.78,2.42,.12,mats.metal,0,1.25,-40.34,true);
+box(2.2,.12,.2,mats.trim,0,2.72,-40.5);
+box(.08,2.7,.2,mats.trim,-1.1,1.35,-40.5);box(.08,2.7,.2,mats.trim,1.1,1.35,-40.5);
+const doorLamp=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.08),mats.warning);doorLamp.position.set(.82,2.55,-40.2);scene.add(doorLamp);
+// Maintenance corridor silhouette foreshadowing.
 const shadowMat=new THREE.MeshBasicMaterial({color:0x020506});
-const silhouette=new THREE.Group(); silhouette.position.set(.25,0,-16.2); scene.add(silhouette);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.95,4,7),shadowMat); torso.position.y=1.25; silhouette.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),shadowMat); head.position.y=2.05; silhouette.add(head);
+const silhouette=new THREE.Group();silhouette.position.set(.25,0,-32.2);scene.add(silhouette);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.95,4,7),shadowMat);torso.position.y=1.25;silhouette.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),shadowMat);head.position.y=2.05;silhouette.add(head);
 silhouette.visible=false;
 
 const keys={}; let yaw=0,pitch=0,locked=false,started=false,paused=false;
@@ -269,17 +304,17 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
   const p=camera.position;
-  if(!hasCard&&card.visible&&p.distanceTo(card.position)<2.15){
-    hasCard=true;card.visible=false;cardMark.visible=false;sfx('pickup');showToast('MAINTENANCE ACCESS CARD ACQUIRED');objective('Restore power at the maintenance console.');return;
+  if(!hasCard&&card.visible&&p.distanceTo(card.position)<2.35){
+    hasCard=true;card.visible=false;cardMark.visible=false;sfx('pickup');showToast('MAINTENANCE KEYCARD ACQUIRED');objective('Proceed through the lobby into the maintenance corridor.');return;
   }
-  if(!powerOn&&Math.hypot(p.x-1.62,p.z+3.4)<2.1){
+  if(!powerOn&&Math.hypot(p.x-1.62,p.z+13.4)<2.1){
     if(!hasCard){sfx('denied');showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
     powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.28;playerLamp.intensity=1.25;
     scene.fog.density=.027;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
     showToast('POWER RESTORED // AUXILIARY SYSTEMS ONLINE');
     objective('Proceed to the security door at the end of the corridor.');return;
   }
-  if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+24.3)<2.5){
+  if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+40.3)<2.5){
     doorOpen=true;sfx('door');door.visible=false;showToast('SECURITY DOOR RELEASED');
     objective('Enter the restricted sector.');return;
   }
@@ -288,9 +323,9 @@ function interact(){
 const prompt=$('#prompt');
 function updatePrompt(){
   const p=camera.position;let text='';
-  if(!hasCard&&p.distanceTo(card.position)<2.15)text='[ E ]  PICK UP ACCESS CARD';
-  else if(!powerOn&&Math.hypot(p.x-1.62,p.z+3.4)<2.1)text=hasCard?'[ E ]  RESTORE AUXILIARY POWER':'[ ACCESS CARD REQUIRED ]';
-  else if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+24.3)<2.5)text='[ E ]  UNLOCK SECURITY DOOR';
+  if(!hasCard&&p.distanceTo(card.position)<2.35)text='[ E ]  PICK UP MAINTENANCE KEYCARD';
+  else if(!powerOn&&Math.hypot(p.x-1.62,p.z+13.4)<2.1)text=hasCard?'[ E ]  RESTORE AUXILIARY POWER':'[ ACCESS CARD REQUIRED ]';
+  else if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+40.3)<2.5)text='[ E ]  UNLOCK SECURITY DOOR';
   prompt.textContent=text;prompt.classList.toggle('visible',!!text);
 }
 function move(dt){
@@ -311,10 +346,10 @@ function move(dt){
   $('#staminaFill').classList.toggle('low',stamina<25);
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
-  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-1.65,1.65);
-  let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-25.3,9.1);
-  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
-    if(!doorOpen && nz < -23.05) nz=camera.position.z;
+  const lobbyWidth=nz>-8.2?6.45:1.65;\n  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
+  let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
+  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)){
+    if(!doorOpen && nz < -39.05) nz=camera.position.z;
     camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
@@ -349,7 +384,7 @@ function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hid
 function tick(){
   requestAnimationFrame(tick);
   const dt=Math.min(clock.getDelta(),.04);
-  if(started&&!paused){move(dt);updatePrompt();atmosphere(dt);if(doorOpen&&camera.position.z<-25&& !ending)finish()}
+  if(started&&!paused){move(dt);updatePrompt();atmosphere(dt);if(doorOpen&&camera.position.z<-41&& !ending)finish()}
   renderer.render(scene,camera);
 }
 tick();
