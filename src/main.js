@@ -247,7 +247,10 @@ function move(dt){
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
   const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
-  smoothYaw=THREE.MathUtils.damp(smoothYaw,yaw,18,dt);\n  smoothPitch=THREE.MathUtils.damp(smoothPitch,pitch,18,dt);\n  camera.rotation.order='YXZ';camera.rotation.y=smoothYaw;camera.rotation.x=smoothPitch;\n  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.012:0,8,dt);
+  smoothYaw=THREE.MathUtils.damp(smoothYaw,yaw,18,dt);
+  smoothPitch=THREE.MathUtils.damp(smoothPitch,pitch,18,dt);
+  camera.rotation.order='YXZ';camera.rotation.y=smoothYaw;camera.rotation.x=smoothPitch;
+  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.012:0,8,dt);
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
   $('#batteryState').textContent='BATTERY '+Math.round(battery)+'%';
   if(torchOn){battery=Math.max(0,battery-dt*.16);if(battery===0){torchOn=false;flashlight.intensity=0;$('#torchState').textContent='FLASHLIGHT // OFF';showToast('FLASHLIGHT BATTERY DEPLETED')}}
