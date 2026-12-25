@@ -42,7 +42,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 4));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 5.3));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -67,52 +67,75 @@ function initAudio(){
   if(audioContext){if(audioContext.state==='suspended')audioContext.resume();return;}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioContext=new AC();
-  masterGain=audioContext.createGain();masterGain.gain.value=.48;masterGain.connect(audioContext.destination);
-  // Keep the existing facility drone: it is intentionally subdued and continuous.
-  const low=audioContext.createOscillator(),lowGain=audioContext.createGain(),mid=audioContext.createOscillator(),midGain=audioContext.createGain();
-  low.type='sine';low.frequency.value=47;lowGain.gain.value=.055;
-  mid.type='triangle';mid.frequency.value=73;midGain.gain.value=.008;
-  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);low.start();mid.start();
-  const length=audioContext.sampleRate*3,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
-  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.18;
-  const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();
-  noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=220;windGain.gain.value=.045;
-  noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;
-}
-function foley(kind='soft',intensity=1){
-  if(!audioContext||!masterGain)return;
+  masterGain=audioContext.createGain();masterGain.gain.value=.62;masterGain.connect(audioContext.destination);
   const now=audioContext.currentTime;
-  const duration=kind==='step'?.16:kind==='heavy'?.42:.1;
-  const length=Math.max(1,Math.floor(audioContext.sampleRate*duration));
-  const buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
-  // Irregular, quickly decaying noise gives a soft physical contact rather than a beep.
-  let smooth=0;
-  for(let i=0;i<length;i++){
-    const p=i/length;smooth=smooth*.72+(Math.random()*2-1)*.28;
-    const envelope=Math.pow(1-p,kind==='heavy'?1.45:2.8);
-    data[i]=smooth*envelope;
-  }
-  const source=audioContext.createBufferSource(),low=audioContext.createBiquadFilter(),high=audioContext.createBiquadFilter(),gain=audioContext.createGain();
-  source.buffer=buffer;low.type='lowpass';low.frequency.value=kind==='step'?420:kind==='heavy'?260:1050;
-  high.type='highpass';high.frequency.value=kind==='step'?38:kind==='heavy'?28:120;
-  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime((kind==='step'?.12:kind==='heavy'?.15:.055)*intensity,now+.008);
-  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-  source.connect(high);high.connect(low);low.connect(gain);gain.connect(masterGain);source.start(now);source.stop(now+duration+.01);
+  // A layered facility bed: electrical transformer, distant ventilation and a slow sub-bass pulse.
+  const drone=audioContext.createOscillator(),droneGain=audioContext.createGain(),droneFilter=audioContext.createBiquadFilter();
+  drone.type='sawtooth';drone.frequency.value=49;droneFilter.type='lowpass';droneFilter.frequency.value=105;droneGain.gain.value=.018;
+  drone.connect(droneFilter);droneFilter.connect(droneGain);droneGain.connect(masterGain);drone.start(now);
+  const sub=audioContext.createOscillator(),subGain=audioContext.createGain();
+  sub.type='sine';sub.frequency.value=31;subGain.gain.value=.035;sub.connect(subGain);subGain.connect(masterGain);sub.start(now);
+  const length=audioContext.sampleRate*4,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
+  let smooth=0;for(let i=0;i<length;i++){smooth=smooth*.96+(Math.random()*2-1)*.04;data[i]=smooth*.55;}
+  const air=audioContext.createBufferSource(),airFilter=audioContext.createBiquadFilter(),airGain=audioContext.createGain();
+  air.buffer=buffer;air.loop=true;airFilter.type='bandpass';airFilter.frequency.value=185;airFilter.Q.value=.55;airGain.gain.value=.11;
+  air.connect(airFilter);airFilter.connect(airGain);airGain.connect(masterGain);air.start();
+  ambienceStarted=true;
+}
+function noiseBurst({duration=.18,volume=.08,low=80,high=1800,decay=3,delay=0}={}){
+  if(!audioContext||!masterGain)return;
+  const now=audioContext.currentTime+delay,len=Math.max(1,Math.floor(audioContext.sampleRate*duration));
+  const buffer=audioContext.createBuffer(1,len,audioContext.sampleRate),data=buffer.getChannelData(0);
+  let smooth=0;for(let i=0;i<len;i++){smooth=smooth*.58+(Math.random()*2-1)*.42;data[i]=smooth*Math.pow(1-i/len,decay);}
+  const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+  src.buffer=buffer;filter.type='bandpass';filter.frequency.value=(low+high)*.5;filter.Q.value=.65;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  src.connect(filter);filter.connect(gain);gain.connect(masterGain);src.start(now);src.stop(now+duration+.02);
+}
+function tone({freq=120,end=80,duration=.2,volume=.04,type='sine',delay=0,filter=900}={}){
+  if(!audioContext||!masterGain)return;
+  const now=audioContext.currentTime+delay,osc=audioContext.createOscillator(),f=audioContext.createBiquadFilter(),g=audioContext.createGain();
+  osc.type=type;osc.frequency.setValueAtTime(freq,now);osc.frequency.exponentialRampToValueAtTime(Math.max(1,end),now+duration);
+  f.type='lowpass';f.frequency.value=filter;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(volume,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  osc.connect(f);f.connect(g);g.connect(masterGain);osc.start(now);osc.stop(now+duration+.025);
 }
 function sfx(kind,sprinting=false){
   if(!audioContext||!masterGain)return;
   if(kind==='step'){
     const side=stepSide++%2;
-    foley('step',sprinting?1.12:1);
-    // Alternate a faint sole drag so the steps don't sound like identical game ticks.
-    if(side===1)foley('soft',.28);
+    noiseBurst({duration:.13,volume:sprinting?.12:.085,low:45,high:520,decay:2.1});
+    tone({freq:74+(side*9),end:43,duration:.11,volume:.035,type:'sine',filter:180});
+    if(side===1)noiseBurst({duration:.075,volume:.025,low:650,high:2400,decay:4,delay:.035});
     return;
   }
-  if(kind==='torch'){foley('soft',.8);return;}
-  if(kind==='pickup'){foley('soft',.72);return;}
-  if(kind==='denied'){foley('heavy',.45);return;}
-  if(kind==='power'){foley('heavy',.8);return;}
-  if(kind==='door'){foley('heavy',1);setTimeout(()=>foley('soft',.5),170);}
+  if(kind==='torch'){
+    noiseBurst({duration:.055,volume:.045,low:900,high:4200,decay:3});
+    tone({freq:620,end:310,duration:.055,volume:.018,type:'square',filter:1500,delay:.012});
+    return;
+  }
+  if(kind==='pickup'){
+    noiseBurst({duration:.19,volume:.045,low:350,high:2600,decay:1.7});
+    tone({freq:410,end:245,duration:.13,volume:.025,type:'triangle',filter:1200,delay:.035});
+    return;
+  }
+  if(kind==='denied'){
+    tone({freq:155,end:92,duration:.28,volume:.055,type:'sawtooth',filter:340});
+    noiseBurst({duration:.11,volume:.045,low:90,high:430,decay:2,delay:.04});
+    return;
+  }
+  if(kind==='power'){
+    tone({freq:48,end:92,duration:.8,volume:.075,type:'sawtooth',filter:190,delay:.05});
+    noiseBurst({duration:.48,volume:.065,low:110,high:950,decay:.8,delay:.08});
+    tone({freq:880,end:210,duration:.24,volume:.025,type:'triangle',filter:1400,delay:.52});
+    noiseBurst({duration:.2,volume:.035,low:700,high:3200,decay:3,delay:.82});
+    return;
+  }
+  if(kind==='door'){
+    tone({freq:38,end:26,duration:1.05,volume:.1,type:'sawtooth',filter:115});
+    noiseBurst({duration:.9,volume:.09,low:35,high:360,decay:.55,delay:.05});
+    tone({freq:210,end:62,duration:.52,volume:.045,type:'square',filter:320,delay:.42});
+    noiseBurst({duration:.28,volume:.065,low:180,high:1100,decay:1.2,delay:.86});
+  }
 }
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
@@ -160,6 +183,36 @@ for(const side of [-1,1]){
   }
   for(let z=8;z>-24;z-=8){
     box(.09,.09,7,mats.warning,side*1.84,2.72,z);
+  }
+}
+// Extra industrial dressing: recessed ceiling channels, cable trays, floor seams and service hardware.
+const cableMat=new THREE.MeshStandardMaterial({color:0x101719,metalness:.42,roughness:.72});
+const insetMat=new THREE.MeshStandardMaterial({color:0x182322,metalness:.28,roughness:.82});
+const glowMat=new THREE.MeshStandardMaterial({color:0x9ac6b0,emissive:0x315c48,emissiveIntensity:1.15,roughness:.35});
+for(const x of [-1.48,1.48]){
+  box(.13,.12,34,cableMat,x,2.82,-8);
+  box(.045,.045,33,mats.trim,x,2.73,-8);
+}
+for(let z=7;z>=-23;z-=4){
+  // Repeated ceiling ribs create depth and a more believable modular facility.
+  box(3.92,.055,.09,mats.dark,0,3.02,z);
+  box(.72,.025,.018,glowMat,0,2.91,z-.18);
+  for(const side of [-1,1]){
+    box(.24,.52,.055,insetMat,side*1.975,1.55,z-1.15);
+    box(.035,.34,.018,mats.trim,side*1.82,1.55,z-1.15);
+  }
+}
+// Floor access plates and restrained warning markings.
+for(let z=6;z>=-22;z-=4){
+  box(1.05,.012,.72,insetMat,0,-.002,z-1.8);
+  for(const x of [-.56,.56])box(.035,.018,.035,mats.trim,x,.008,z-1.8);
+}
+// Small status lamps and ventilation housings along the upper wall.
+for(const side of [-1,1]){
+  for(const z of [3,-9,-21]){
+    box(.32,.22,.18,mats.dark,side*1.83,2.42,z);
+    box(.12,.035,.025,glowMat,side*1.83,2.43,z-.095);
+    box(.08,.48,.12,cableMat,side*1.82,2.78,z-.42);
   }
 }
 // Distant security door and its frame.
