@@ -14,7 +14,7 @@ root.innerHTML = `
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
-  <section class="panel" id="startPanel">
+  <section class="panel" id="startPanel">\n    <div class="menu-grid"></div><div class="menu-mark"><strong>FACILITY 09</strong>RESTRICTED ACCESS<br>ALL ACTIVITY MONITORED</div>
     <div class="panel-card">
       <div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
       <h1>BLACKSITE<span>: ECHO</span></h1>
@@ -48,7 +48,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
-root.prepend(renderer.domElement);\nscene.add(camera);
+root.prepend(renderer.domElement);
+scene.add(camera);
 
 scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.28));
 const ambient = new THREE.AmbientLight(0x78918d, 0.18); scene.add(ambient);
@@ -59,7 +60,21 @@ flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight);
 camera.add(flashlight.target);
-let torchOn = false, battery = 100;\n// Audio is synthesised locally with Web Audio: no external downloads or blocked media files.\nlet audioContext=null, masterGain=null, ambienceStarted=false, stepDistance=0;\nfunction initAudio(){\n  if(audioContext){if(audioContext.state==='suspended')audioContext.resume();return;}\n  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioContext=new AC();masterGain=audioContext.createGain();masterGain.gain.value=.42;masterGain.connect(audioContext.destination);\n  const low=audioContext.createOscillator(),lowGain=audioContext.createGain(),mid=audioContext.createOscillator(),midGain=audioContext.createGain();\n  low.type='sine';low.frequency.value=47;lowGain.gain.value=.055;mid.type='triangle';mid.frequency.value=73;midGain.gain.value=.012;\n  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);low.start();mid.start();\n  const length=audioContext.sampleRate*2,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.22;\n  const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=260;windGain.gain.value=.055;noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;\n}\nfunction sfx(kind){if(!audioContext||!masterGain)return;const t=audioContext.currentTime;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.connect(gain);gain.connect(masterGain);let f=kind==='torch'?620:kind==='pickup'?880:kind==='power'?110:kind==='door'?68:kind==='step'?75:kind==='denied'?155:440;osc.type=kind==='step'?'triangle':'sine';osc.frequency.setValueAtTime(f,t);if(kind==='power'||kind==='door')osc.frequency.exponentialRampToValueAtTime(Math.max(30,f*.48),t+.45);else osc.frequency.exponentialRampToValueAtTime(Math.max(40,f*.72),t+.12);gain.gain.setValueAtTime(kind==='step'?.035:.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+(kind==='door'?.5:.18));osc.start(t);osc.stop(t+(kind==='door'?.52:.2));\n  if(kind==='step'){const n=audioContext.createBufferSource(),b=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.055),audioContext.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const lp=audioContext.createBiquadFilter(),g=audioContext.createGain();lp.type='lowpass';lp.frequency.value=180;g.gain.value=.055;n.buffer=b;n.connect(lp);lp.connect(g);g.connect(masterGain);n.start();}\n}
+let torchOn = false, battery = 100;
+// Audio is synthesised locally with Web Audio: no external downloads or blocked media files.
+let audioContext=null, masterGain=null, ambienceStarted=false, stepDistance=0;
+function initAudio(){
+  if(audioContext){if(audioContext.state==='suspended')audioContext.resume();return;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioContext=new AC();masterGain=audioContext.createGain();masterGain.gain.value=.42;masterGain.connect(audioContext.destination);
+  const low=audioContext.createOscillator(),lowGain=audioContext.createGain(),mid=audioContext.createOscillator(),midGain=audioContext.createGain();
+  low.type='sine';low.frequency.value=47;lowGain.gain.value=.055;mid.type='triangle';mid.frequency.value=73;midGain.gain.value=.012;
+  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);low.start();mid.start();
+  const length=audioContext.sampleRate*2,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.22;
+  const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=260;windGain.gain.value=.055;noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;
+}
+function sfx(kind){if(!audioContext||!masterGain)return;const t=audioContext.currentTime;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.connect(gain);gain.connect(masterGain);let f=kind==='torch'?620:kind==='pickup'?880:kind==='power'?110:kind==='door'?68:kind==='step'?75:kind==='denied'?155:440;osc.type=kind==='step'?'triangle':'sine';osc.frequency.setValueAtTime(f,t);if(kind==='power'||kind==='door')osc.frequency.exponentialRampToValueAtTime(Math.max(30,f*.48),t+.45);else osc.frequency.exponentialRampToValueAtTime(Math.max(40,f*.72),t+.12);gain.gain.setValueAtTime(kind==='step'?.035:.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+(kind==='door'?.5:.18));osc.start(t);osc.stop(t+(kind==='door'?.52:.2));
+  if(kind==='step'){const n=audioContext.createBufferSource(),b=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.055),audioContext.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const lp=audioContext.createBiquadFilter(),g=audioContext.createGain();lp.type='lowpass';lp.frequency.value=180;g.gain.value=.055;n.buffer=b;n.connect(lp);lp.connect(g);g.connect(masterGain);n.start();}
+}
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
 const dustPositions = new Float32Array(dustCount * 3);
@@ -201,7 +216,8 @@ function move(dt){
     if(!doorOpen && nz < -23.05) nz=camera.position.z;
     camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
-  const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;\n  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.8:2.35)){sfx('step');stepDistance=0;}}else stepDistance=0;
+  const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
+  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.8:2.35)){sfx('step');stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
   const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
