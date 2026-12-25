@@ -19,9 +19,10 @@ root.innerHTML = `
       <div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
       <h1>BLACKSITE<span>: ECHO</span></h1>
       <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
-      <p class="intro">Your name is Ethan Cole. Maintenance contractor. One shift, one isolated research facility, and a paycheck you desperately need.<br><br>The facility's systems are failing. Your assignment is simple: restore power and report anything unusual.</p>
+      <p class="intro">ETHAN COLE // CONTRACT MAINTENANCE<br>One shift. One isolated research facility. A paycheck he can't afford to turn down.<br><br>Restore auxiliary power. Complete the assignment. Ignore anything that isn't in the work order.</p>
       <button class="primary" id="startButton">BEGIN SHIFT</button>
-      <div class="controls"><div><b>W A S D</b> &nbsp; Move</div><div><b>MOUSE</b> &nbsp; Look</div><div><b>E</b> &nbsp; Interact</div><div><b>SHIFT</b> &nbsp; Sprint</div><div><b>F</b> &nbsp; Flashlight</div><div><b>ESC</b> &nbsp; Pause</div><div><b>CLICK</b> &nbsp; Resume</div></div>
+      <div class="controls"><div><b>W A S D</b> &nbsp; MOVE</div><div><b>MOUSE</b> &nbsp; LOOK</div><div><b>E</b> &nbsp; INTERACT</div><div><b>SHIFT</b> &nbsp; SPRINT</div><div><b>F</b> &nbsp; FLASHLIGHT</div><div><b>ESC</b> &nbsp; PAUSE</div></div>
+      <div class="menu-meta"><span>BLACKSITE-09</span><span>BUILD 0.2.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div>
     </div>
   </section>
   <section class="panel hidden" id="pausePanel">
@@ -47,18 +48,18 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
-root.prepend(renderer.domElement);
+root.prepend(renderer.domElement);\nscene.add(camera);
 
 scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.28));
 const ambient = new THREE.AmbientLight(0x78918d, 0.18); scene.add(ambient);
 const playerLamp = new THREE.PointLight(0xc5dfd5, 0.32, 5, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
 // Player-mounted flashlight: a focused beam with soft distance falloff.
-const flashlight = new THREE.SpotLight(0xd8eddf, 0, 24, Math.PI / 7.5, .42, 1.35);
+const flashlight = new THREE.SpotLight(0xe0f0e8, 0, 22, Math.PI / 6.2, .55, 1.15);
 flashlight.position.set(0, 0, 0);
 flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight);
 camera.add(flashlight.target);
-let torchOn = false, battery = 100;
+let torchOn = false, battery = 100;\n// Audio is synthesised locally with Web Audio: no external downloads or blocked media files.\nlet audioContext=null, masterGain=null, ambienceStarted=false, stepDistance=0;\nfunction initAudio(){\n  if(audioContext){if(audioContext.state==='suspended')audioContext.resume();return;}\n  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioContext=new AC();masterGain=audioContext.createGain();masterGain.gain.value=.42;masterGain.connect(audioContext.destination);\n  const low=audioContext.createOscillator(),lowGain=audioContext.createGain(),mid=audioContext.createOscillator(),midGain=audioContext.createGain();\n  low.type='sine';low.frequency.value=47;lowGain.gain.value=.055;mid.type='triangle';mid.frequency.value=73;midGain.gain.value=.012;\n  low.connect(lowGain);lowGain.connect(masterGain);mid.connect(midGain);midGain.connect(masterGain);low.start();mid.start();\n  const length=audioContext.sampleRate*2,buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.22;\n  const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),windGain=audioContext.createGain();noise.buffer=buffer;noise.loop=true;filter.type='lowpass';filter.frequency.value=260;windGain.gain.value=.055;noise.connect(filter);filter.connect(windGain);windGain.connect(masterGain);noise.start();ambienceStarted=true;\n}\nfunction sfx(kind){if(!audioContext||!masterGain)return;const t=audioContext.currentTime;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.connect(gain);gain.connect(masterGain);let f=kind==='torch'?620:kind==='pickup'?880:kind==='power'?110:kind==='door'?68:kind==='step'?75:kind==='denied'?155:440;osc.type=kind==='step'?'triangle':'sine';osc.frequency.setValueAtTime(f,t);if(kind==='power'||kind==='door')osc.frequency.exponentialRampToValueAtTime(Math.max(30,f*.48),t+.45);else osc.frequency.exponentialRampToValueAtTime(Math.max(40,f*.72),t+.12);gain.gain.setValueAtTime(kind==='step'?.035:.075,t);gain.gain.exponentialRampToValueAtTime(.001,t+(kind==='door'?.5:.18));osc.start(t);osc.stop(t+(kind==='door'?.52:.2));\n  if(kind==='step'){const n=audioContext.createBufferSource(),b=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.055),audioContext.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const lp=audioContext.createBiquadFilter(),g=audioContext.createGain();lp.type='lowpass';lp.frequency.value=180;g.gain.value=.055;n.buffer=b;n.connect(lp);lp.connect(g);g.connect(masterGain);n.start();}\n}
 const dustGeometry = new THREE.BufferGeometry();
 const dustCount = 260;
 const dustPositions = new Float32Array(dustCount * 3);
@@ -146,29 +147,29 @@ const blockers=[{x:1.62,z:-3.4,r:.45}];
 function showToast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.remove('show'),2600)}
 function objective(msg){$('#objectiveText').textContent=msg}
 function setPaused(v){paused=v;$('#pausePanel').classList.toggle('hidden',!v);if(v&&document.pointerLockElement)document.exitPointerLock();if(!v&&started)renderer.domElement.requestPointerLock?.()}
-function begin(){started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
+function begin(){initAudio();sfx('torch');started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
 $('#startButton').addEventListener('click',begin);
 $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){torchOn=!torchOn;flashlight.intensity=torchOn?3.2:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?72:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
   const p=camera.position;
   if(!hasCard&&card.visible&&p.distanceTo(card.position)<2.15){
-    hasCard=true;card.visible=false;cardMark.visible=false;showToast('MAINTENANCE ACCESS CARD ACQUIRED');objective('Restore power at the maintenance console.');return;
+    hasCard=true;card.visible=false;cardMark.visible=false;sfx('pickup');showToast('MAINTENANCE ACCESS CARD ACQUIRED');objective('Restore power at the maintenance console.');return;
   }
   if(!powerOn&&Math.hypot(p.x-1.62,p.z+3.4)<2.1){
-    if(!hasCard){showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
-    powerOn=true;consoleScreen.material=mats.screen;ambient.intensity=.28;playerLamp.intensity=1.25;
+    if(!hasCard){sfx('denied');showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
+    powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.28;playerLamp.intensity=1.25;
     scene.fog.density=.027;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
     showToast('POWER RESTORED // AUXILIARY SYSTEMS ONLINE');
     objective('Proceed to the security door at the end of the corridor.');return;
   }
   if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+24.3)<2.5){
-    doorOpen=true;door.visible=false;showToast('SECURITY DOOR RELEASED');
+    doorOpen=true;sfx('door');door.visible=false;showToast('SECURITY DOOR RELEASED');
     objective('Enter the restricted sector.');return;
   }
   showToast('NOTHING TO INTERACT WITH');
@@ -198,16 +199,16 @@ function move(dt){
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-25.3,9.1);
   if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){
     if(!doorOpen && nz < -23.05) nz=camera.position.z;
-    camera.position.x=nx;camera.position.z=nz;
+    camera.position.x=nx;camera.position.z=nz;\n  if(movingStepPlaceholder){}
   }else{velocityX=0;velocityZ=0;}
-  const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
+  const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;\n  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.8:2.35)){sfx('step');stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
   const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
   $('#batteryState').textContent='BATTERY '+Math.round(battery)+'%';
-  if(torchOn){battery=Math.max(0,battery-dt*.34);if(battery===0){torchOn=false;flashlight.intensity=0;$('#torchState').textContent='FLASHLIGHT // OFF';showToast('FLASHLIGHT BATTERY DEPLETED')}}
+  if(torchOn){battery=Math.max(0,battery-dt*.16);if(battery===0){torchOn=false;flashlight.intensity=0;$('#torchState').textContent='FLASHLIGHT // OFF';showToast('FLASHLIGHT BATTERY DEPLETED')}}
 }
 let scareTimer=0,scareDone=false;
 function atmosphere(dt){
@@ -222,7 +223,7 @@ function atmosphere(dt){
   const a=dust.geometry.attributes.position;
   for(let i=0;i<dustCount;i++){let y=a.array[i*3+1]+dt*.018;if(y>3)y=.15;a.array[i*3+1]=y;}
   a.needsUpdate=true;
-  flashlight.intensity=torchOn?3.2:0;
+  flashlight.intensity=torchOn?72:0;
 }
 function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hidden');$('#pausePanel .eyebrow').textContent='BLACKSITE-09 // FIRST SHIFT COMPLETE';$('#pausePanel h1').textContent='TRANSMISSION';$('#pausePanel .intro').textContent='The door opens. Somewhere beyond it, a speaker crackles to life. “Thank you for letting me in.” This is only the beginning.';$('#resumeButton').textContent='RETURN TO MENU';$('#resumeButton').onclick=()=>location.reload();showToast('SIGNAL DETECTED // SOURCE UNKNOWN')}
 function tick(){
@@ -232,4 +233,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
