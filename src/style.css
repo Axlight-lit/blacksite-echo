@@ -53,3 +53,56 @@ h1 span{display:block;color:#9fb8a5;letter-spacing:6px;font-size:.78em;margin-to
 @keyframes arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1;box-shadow:0 0 14px #9bc5a6}}
 @media(max-width:700px){.panel{padding:25px;background:linear-gradient(90deg,rgba(2,6,6,.98),rgba(3,8,7,.85))}.panel-card{max-width:500px}.lobby-topline{gap:9px;font-size:6px;letter-spacing:1px;margin-bottom:25px}.eyebrow{font-size:8px;letter-spacing:2px}h1{font-size:clamp(62px,17vw,90px)}.controls{grid-template-columns:1fr 1fr;gap:10px 15px}.menu-grid,.menu-mark,.panel:after{display:none}.topline{top:14px;left:14px;right:14px}.brand{font-size:17px}.status{font-size:8px}.objective{left:14px;bottom:16px;max-width:calc(100% - 28px)}.equipment{right:12px;bottom:12px;gap:9px;font-size:7px;padding:8px}.stamina-unit{width:76px}.intro{font-size:10px}.lobby-divider{max-width:100%}.start-row{gap:12px}.primary{min-width:190px;padding:15px 18px}.start-note{font-size:6px}.menu-meta{gap:8px;font-size:6px;letter-spacing:.7px}.menu-meta span+span{padding-left:8px}}
+
+/* BLACKSITE intake terminal: original retro-facility UI, with the lobby visible behind it. */
+#startPanel{align-items:center;justify-content:center;padding:clamp(14px,4vw,58px);background:linear-gradient(90deg,rgba(1,8,5,.88),rgba(1,9,6,.72) 56%,rgba(1,7,5,.48));}
+#startPanel:before{background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(126,194,145,.035) 4px),linear-gradient(90deg,rgba(1,8,5,.28),transparent 75%);opacity:.9}
+#startPanel:after{display:none}
+#startPanel .panel-card.terminal-shell{width:min(1080px,100%);max-width:1080px;padding:0;background:rgba(3,15,9,.92);border:1px solid rgba(134,190,146,.62);box-shadow:0 0 0 5px rgba(3,14,8,.7),0 20px 90px #000c,inset 0 0 55px rgba(65,130,82,.08);animation:terminalBoot .8s ease-out both}
+#startPanel .panel-card.terminal-shell:before{display:none}
+.terminal-header,.terminal-footer{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:13px 22px;background:rgba(95,151,102,.09);color:#8caf91;font-size:9px;letter-spacing:1.6px}
+.terminal-header{border-bottom:1px solid rgba(134,190,146,.35)}
+.terminal-online{color:#a5cba7;white-space:nowrap}
+.terminal-body{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(220px,.75fr);gap:clamp(20px,4vw,58px);padding:clamp(24px,4vw,52px)}
+.terminal-main{min-width:0}
+#startPanel .lobby-topline{display:none}
+#startPanel .eyebrow{color:#8bb991;font-size:9px;letter-spacing:2.6px;margin-bottom:25px}
+#startPanel .eyebrow:before{background:#80b68b}
+#startPanel .eyebrow:after{content:" // INTAKE PROTOCOL";color:#5f8968}
+#startPanel h1{font:800 clamp(56px,8vw,94px)/.82 'Barlow Condensed',sans-serif;color:#c7e0c5;text-shadow:0 0 24px rgba(104,184,119,.18);letter-spacing:2px}
+#startPanel h1 span{color:#82b98c;letter-spacing:5px}
+#startPanel .tagline{color:#9ac59e;font-size:9px;letter-spacing:2.4px;margin:25px 0 17px}
+#startPanel .lobby-divider{max-width:100%;border-color:rgba(125,177,132,.32);color:#8bb191}
+#startPanel .lobby-divider span+span{color:#b5d2b3}
+#startPanel .intro{color:#b4cbb4;max-width:620px;font-size:10px;line-height:2.05;margin-top:22px}
+#startPanel .start-row{margin-top:30px}
+#startPanel .primary{background:#9bc79b;color:#07140a;min-width:220px;clip-path:none;border:1px solid #c4e0bf;box-shadow:0 0 25px rgba(115,190,122,.15);font-size:10px;letter-spacing:2px}
+#startPanel .primary:hover{background:#b5dbad;filter:none}
+#startPanel .primary:after{content:"  >";margin-left:22px}
+#startPanel .start-note{color:#7fa383}
+.terminal-side{border-left:1px solid rgba(125,177,132,.25);padding-left:clamp(18px,3vw,34px);display:flex;flex-direction:column;justify-content:flex-start;gap:14px;color:#a9c8a9}
+.terminal-label{font-size:9px;letter-spacing:2px;color:#83b58b;margin:5px 0}
+.terminal-status{font-size:9px;letter-spacing:.7px;color:#a6bda7;line-height:1.6}
+.terminal-status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9bc99a;box-shadow:0 0 8px #8acb8d;margin-right:9px}
+.terminal-status:nth-of-type(3) i{background:#bd986c;box-shadow:0 0 8px #bd986c}
+.terminal-divider{height:1px;background:rgba(125,177,132,.25);margin:8px 0}
+.terminal-equipment{font-size:9px;line-height:2.1;color:#a2bba4;letter-spacing:.4px}
+.terminal-stamp{margin-top:auto;padding:14px 10px;border:1px solid rgba(135,187,140,.34);text-align:center;font-size:11px;letter-spacing:2px;color:#8eb992;line-height:1.8}
+.terminal-stamp strong{font-size:7px;font-weight:500;letter-spacing:1.3px;color:#6d9875}
+.terminal-footer{border-top:1px solid rgba(134,190,146,.3);align-items:flex-end}
+#startPanel .controls{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:9px 18px;max-width:580px;color:#7fa083;font-size:8px}
+#startPanel .controls b{color:#b5d3b4}
+#startPanel .menu-meta{margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:7px;white-space:nowrap;color:#729377}
+#startPanel .menu-meta span+span{border:0;padding:0}
+@keyframes terminalBoot{from{opacity:0;transform:translateY(8px);filter:brightness(1.5)}to{opacity:1;transform:translateY(0);filter:brightness(1)}}
+@media(max-width:760px){
+ #startPanel{padding:12px;align-items:center}
+ #startPanel .panel-card.terminal-shell{max-height:calc(100vh - 24px);overflow:auto}
+ .terminal-body{grid-template-columns:1fr;gap:22px;padding:22px}
+ .terminal-side{border-left:0;border-top:1px solid rgba(125,177,132,.25);padding:18px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .terminal-stamp{grid-column:1/-1;margin-top:6px}
+ .terminal-header,.terminal-footer{padding:10px 13px;font-size:7px;letter-spacing:.8px}
+ .terminal-footer{align-items:flex-start;flex-direction:column}
+ #startPanel .menu-meta{align-items:flex-start}
+ #startPanel h1{font-size:clamp(50px,13vw,76px)}
+}
