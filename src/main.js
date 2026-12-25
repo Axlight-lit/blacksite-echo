@@ -1,0 +1,205 @@
+import * as THREE from 'three';
+import './style.css';
+
+const root = document.querySelector('#game');
+root.innerHTML = `
+  <div id="hud">
+    <div class="topline">
+      <div><div class="brand">BLACKSITE<span> : ECHO</span></div><div class="subbrand">BLACKSITE-09 // MAINTENANCE DIVISION</div></div>
+      <div class="status">SHIFT STATUS<br><strong id="shiftStatus">ON DUTY</strong></div>
+    </div>
+    <div class="objective"><div class="kicker">CURRENT ASSIGNMENT</div><div id="objectiveText">Restore power to Maintenance Sector A.</div></div>
+    <div class="crosshair"></div><div class="prompt" id="prompt"></div>
+    <div class="vignette"></div><div class="scanlines"></div>
+  </div>
+  <div id="toast"></div>
+  <section class="panel" id="startPanel">
+    <div class="panel-card">
+      <div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
+      <h1>BLACKSITE<span>: ECHO</span></h1>
+      <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
+      <p class="intro">Your name is Ethan Cole. Maintenance contractor. One shift, one isolated research facility, and a paycheck you desperately need.<br><br>The facility's systems are failing. Your assignment is simple: restore power and report anything unusual.</p>
+      <button class="primary" id="startButton">BEGIN SHIFT</button>
+      <div class="controls"><div><b>W A S D</b> &nbsp; Move</div><div><b>MOUSE</b> &nbsp; Look</div><div><b>E</b> &nbsp; Interact</div><div><b>SHIFT</b> &nbsp; Walk faster</div><div><b>ESC</b> &nbsp; Pause</div><div><b>CLICK</b> &nbsp; Resume</div></div>
+    </div>
+  </section>
+  <section class="panel hidden" id="pausePanel">
+    <div class="panel-card">
+      <div class="eyebrow">BLACKSITE-09 // SESSION PAUSED</div><h1 style="font-size:48px">PAUSED</h1>
+      <p class="intro">The facility is still here when you return.</p>
+      <button class="primary" id="resumeButton">RETURN TO SHIFT</button>
+    </div>
+  </section>
+`;
+
+const $ = (s) => document.querySelector(s);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080d10);
+scene.fog = new THREE.FogExp2(0x080d10, 0.033);
+const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
+camera.position.set(0, 1.68, 8);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+root.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.42));
+const ambient = new THREE.AmbientLight(0x78918d, 0.18); scene.add(ambient);
+const playerLamp = new THREE.PointLight(0xc5dfd5, 1.0, 10, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+
+const mats = {
+  floor: new THREE.MeshStandardMaterial({color:0x252d2e, roughness:.94}),
+  wall: new THREE.MeshStandardMaterial({color:0x303a3a, roughness:.88}),
+  dark: new THREE.MeshStandardMaterial({color:0x11191b, roughness:.9}),
+  metal: new THREE.MeshStandardMaterial({color:0x58615d, metalness:.68, roughness:.48}),
+  trim: new THREE.MeshStandardMaterial({color:0x75827b, metalness:.55, roughness:.5}),
+  glass: new THREE.MeshStandardMaterial({color:0x182c30, metalness:.35, roughness:.2, emissive:0x071719}),
+  warning: new THREE.MeshStandardMaterial({color:0x9b6d35, emissive:0x38200b, roughness:.7}),
+  screen: new THREE.MeshStandardMaterial({color:0x7dc3aa, emissive:0x245b48, emissiveIntensity:1.4})
+};
+function box(w,h,d,mat,x,y,z,cast=false,receive=true){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=receive; scene.add(m); return m;
+}
+function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
+  const light = new THREE.PointLight(color,intensity,12,2); light.position.set(x,y,z); scene.add(light);
+  const fixture=box(.55,.08,.22,mats.dark,x,2.94,z);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.38,.018,.12),new THREE.MeshBasicMaterial({color})); glow.position.set(x,2.89,z); scene.add(glow);
+  return light;
+}
+// Modular corridor: 4m wide, 3.2m high, with a readable vanishing point.
+box(4,.18,36,mats.floor,0,-.1,-8,true);
+box(4,.18,36,mats.dark,0,3.18,-8);
+for(const x of [-2.08,2.08]) box(.18,3.25,36,mats.wall,x,1.52,-8,true);
+for(let z=9;z>=-25;z-=4){
+  box(4.15,.12,.14,mats.trim,0,2.98,z);
+  box(.08,.22,3.8,mats.metal,-1.96,.16,z-1.9);
+  box(.08,.22,3.8,mats.metal,1.96,.16,z-1.9);
+}
+for(const z of [7,1,-5,-11,-17,-23]) areaLight(0,3,z,0x9fc7b3,z===-11?.55:1.0);
+// Wall panels, conduit, service doors.
+for(const side of [-1,1]){
+  for(const z of [5,0,-5,-10,-15,-20]){
+    box(.025,1.45,.9,mats.metal,side*1.975,1.45,z,true);
+    box(.035,.08,.5,mats.trim,side*1.95,2.16,z);
+  }
+  for(let z=8;z>-24;z-=8){
+    box(.09,.09,7,mats.warning,side*1.84,2.72,z);
+  }
+}
+// Distant security door and its frame.
+box(2.05,2.65,.22,mats.dark,0,1.34,-24.5,true);
+const door = box(1.78,2.42,.12,mats.metal,0,1.25,-24.34,true);
+box(2.2,.12,.2,mats.trim,0,2.72,-24.5);
+box(.08,2.7,.2,mats.trim,-1.1,1.35,-24.5); box(.08,2.7,.2,mats.trim,1.1,1.35,-24.5);
+const doorLamp= new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.08),mats.warning); doorLamp.position.set(.82,2.55,-24.2);scene.add(doorLamp);
+// Maintenance alcove and power console, on the right wall.
+box(.75,1.35,.5,mats.dark,1.62,1.2,-3.4,true);
+box(.62,.58,.12,mats.metal,1.62,1.72,-3.1,true);
+const consoleScreen=box(.42,.25,.035,mats.screen,1.62,1.78,-3.015);
+box(.14,.14,.05,mats.warning,1.35,1.28,-3.02);
+for(let i=0;i<3;i++) box(.06,.04,.04,mats.screen,1.48+i*.13,1.37,-3.0);
+// A dropped access card, deliberately visible in the light.
+const card=box(.22,.035,.14,new THREE.MeshStandardMaterial({color:0x9db7a8,metalness:.2,roughness:.5}),-.8,.13,1.1,true);
+card.rotation.y=.28; card.rotation.z=-.08;
+const cardMark=box(.08,.008,.035,mats.dark,-.8,.152,1.1); cardMark.rotation.y=.28;
+// Small environmental details.
+for(const z of [4,-4,-12,-18]){
+  box(.28,.38,.28,mats.dark,-1.7,.2,z,true);
+  box(.2,.04,.2,mats.trim,-1.7,.41,z);
+}
+const sign=box(.9,.32,.045,mats.dark,0,2.5,4);
+const signText= new THREE.Mesh(new THREE.PlaneGeometry(.76,.2),new THREE.MeshBasicMaterial({color:0x9eb3a8}));
+signText.position.set(0,2.5,3.971); scene.add(signText);
+// An intentionally incomplete silhouette at the far end: only visible for a brief beat.
+const shadowMat=new THREE.MeshBasicMaterial({color:0x020506});
+const silhouette=new THREE.Group(); silhouette.position.set(.25,0,-16.2); scene.add(silhouette);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.95,4,7),shadowMat); torso.position.y=1.25; silhouette.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),shadowMat); head.position.y=2.05; silhouette.add(head);
+silhouette.visible=false;
+
+const keys={}; let yaw=0,pitch=0,locked=false,started=false,paused=false;
+let hasCard=false,powerOn=false,doorOpen=false,ending=false;
+const clock=new THREE.Clock();
+const blockers=[{x:1.62,z:-3.4,r:.45}];
+function showToast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>el.classList.remove('show'),2600)}
+function objective(msg){$('#objectiveText').textContent=msg}
+function setPaused(v){paused=v;$('#pausePanel').classList.toggle('hidden',!v);if(v&&document.pointerLockElement)document.exitPointerLock();if(!v&&started)renderer.domElement.requestPointerLock?.()}
+function begin(){started=true;$('#startPanel').classList.add('hidden');renderer.domElement.requestPointerLock?.();showToast('SHIFT STARTED // ETHAN COLE');}
+$('#startButton').addEventListener('click',begin);
+$('#resumeButton').addEventListener('click',()=>setPaused(false));
+renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}});
+document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact()});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+function interact(){
+  const p=camera.position;
+  if(!hasCard&&card.visible&&p.distanceTo(card.position)<2.15){
+    hasCard=true;card.visible=false;cardMark.visible=false;showToast('MAINTENANCE ACCESS CARD ACQUIRED');objective('Restore power at the maintenance console.');return;
+  }
+  if(!powerOn&&Math.hypot(p.x-1.62,p.z+3.4)<2.1){
+    if(!hasCard){showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
+    powerOn=true;consoleScreen.material=mats.screen;ambient.intensity=.28;playerLamp.intensity=1.25;
+    scene.fog.density=.027;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
+    showToast('POWER RESTORED // AUXILIARY SYSTEMS ONLINE');
+    objective('Proceed to the security door at the end of the corridor.');return;
+  }
+  if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+24.3)<2.5){
+    doorOpen=true;door.visible=false;showToast('SECURITY DOOR RELEASED');
+    objective('Enter the restricted sector.');return;
+  }
+  showToast('NOTHING TO INTERACT WITH');
+}
+const prompt=$('#prompt');
+function updatePrompt(){
+  const p=camera.position;let text='';
+  if(!hasCard&&p.distanceTo(card.position)<2.15)text='[ E ]  PICK UP ACCESS CARD';
+  else if(!powerOn&&Math.hypot(p.x-1.62,p.z+3.4)<2.1)text=hasCard?'[ E ]  RESTORE AUXILIARY POWER':'[ ACCESS CARD REQUIRED ]';
+  else if(powerOn&&!doorOpen&&Math.hypot(p.x,p.z+24.3)<2.5)text='[ E ]  UNLOCK SECURITY DOOR';
+  prompt.textContent=text;prompt.classList.toggle('visible',!!text);
+}
+function move(dt){
+  if(!locked||paused||!started)return;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const dir=new THREE.Vector3();
+  if(keys.KeyW||keys.ArrowUp)dir.add(forward);
+  if(keys.KeyS||keys.ArrowDown)dir.sub(forward);
+  if(keys.KeyD||keys.ArrowRight)dir.add(right);
+  if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
+  if(dir.lengthSq()>0){
+    dir.normalize().multiplyScalar((keys.ShiftLeft||keys.ShiftRight?4.3:2.75)*dt);
+    const nx=THREE.MathUtils.clamp(camera.position.x+dir.x,-1.65,1.65);
+    const nz=THREE.MathUtils.clamp(camera.position.z+dir.z,-25.3,9.1);
+    // Keep the console alcove from becoming a movement trap.
+    if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+3.4)<.48)){camera.position.x=nx;camera.position.z=nz}
+  }
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
+}
+let scareTimer=0,scareDone=false;
+function atmosphere(dt){
+  if(!powerOn&&!scareDone){
+    scareTimer+=dt;
+    if(scareTimer>18){scareDone=true;silhouette.visible=true;showToast('MOTION DETECTED // SECTOR A');setTimeout(()=>{silhouette.visible=false},1500)}
+  }
+  const t=clock.elapsedTime;
+  const flicker=(Math.sin(t*17)+Math.sin(t*7.3))>1.88?.25:1;
+  scene.children.forEach(o=>{if(o.isPointLight&&o!==playerLamp&&o.intensity>0.5)o.intensity=(o.userData.base??(o.userData.base=o.intensity))*flicker});
+}
+function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hidden');$('#pausePanel .eyebrow').textContent='BLACKSITE-09 // FIRST SHIFT COMPLETE';$('#pausePanel h1').textContent='TRANSMISSION';$('#pausePanel .intro').textContent='The door opens. Somewhere beyond it, a speaker crackles to life. “Thank you for letting me in.” This is only the beginning.';$('#resumeButton').textContent='RETURN TO MENU';$('#resumeButton').onclick=()=>location.reload();showToast('SIGNAL DETECTED // SOURCE UNKNOWN')}
+function tick(){
+  requestAnimationFrame(tick);
+  const dt=Math.min(clock.getDelta(),.04);
+  if(started&&!paused){move(dt);updatePrompt();atmosphere(dt);if(doorOpen&&camera.position.z<-25&& !ending)finish()}
+  renderer.render(scene,camera);
+}
+tick();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
