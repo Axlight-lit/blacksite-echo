@@ -101,40 +101,43 @@ function tone({freq=120,end=80,duration=.2,volume=.04,type='sine',delay=0,filter
 }
 function sfx(kind,sprinting=false){
   if(!audioContext||!masterGain)return;
+  // Foley-first sound design: soft transients, restrained low-end and no arcade-like confirmation beeps.
   if(kind==='step'){
     const side=stepSide++%2;
-    noiseBurst({duration:.13,volume:sprinting?.12:.085,low:45,high:520,decay:2.1});
-    tone({freq:74+(side*9),end:43,duration:.11,volume:.035,type:'sine',filter:180});
-    if(side===1)noiseBurst({duration:.075,volume:.025,low:650,high:2400,decay:4,delay:.035});
+    noiseBurst({duration:sprinting?.19:.16,volume:sprinting?.095:.065,low:38,high:430,decay:2.5});
+    tone({freq:58+(side*5),end:34,duration:.14,volume:.026,type:'sine',filter:125});
+    if(side===1)noiseBurst({duration:.11,volume:.018,low:520,high:1450,decay:3,delay:.045});
     return;
   }
   if(kind==='torch'){
-    noiseBurst({duration:.055,volume:.045,low:900,high:4200,decay:3});
-    tone({freq:620,end:310,duration:.055,volume:.018,type:'square',filter:1500,delay:.012});
+    noiseBurst({duration:.035,volume:.035,low:700,high:2400,decay:2});
+    noiseBurst({duration:.065,volume:.026,low:180,high:850,decay:2.6,delay:.045});
+    tone({freq:185,end:105,duration:.075,volume:.012,type:'triangle',filter:420,delay:.018});
     return;
   }
   if(kind==='pickup'){
-    noiseBurst({duration:.19,volume:.045,low:350,high:2600,decay:1.7});
-    tone({freq:410,end:245,duration:.13,volume:.025,type:'triangle',filter:1200,delay:.035});
+    noiseBurst({duration:.12,volume:.035,low:180,high:1100,decay:1.8});
+    noiseBurst({duration:.075,volume:.022,low:1200,high:3600,decay:3,delay:.09});
+    tone({freq:285,end:175,duration:.12,volume:.018,type:'sine',filter:650,delay:.025});
     return;
   }
   if(kind==='denied'){
-    tone({freq:155,end:92,duration:.28,volume:.055,type:'sawtooth',filter:340});
-    noiseBurst({duration:.11,volume:.045,low:90,high:430,decay:2,delay:.04});
+    noiseBurst({duration:.16,volume:.05,low:75,high:390,decay:1.6});
+    tone({freq:92,end:66,duration:.24,volume:.04,type:'sawtooth',filter:190,delay:.025});
     return;
   }
   if(kind==='power'){
-    tone({freq:48,end:92,duration:.8,volume:.075,type:'sawtooth',filter:190,delay:.05});
-    noiseBurst({duration:.48,volume:.065,low:110,high:950,decay:.8,delay:.08});
-    tone({freq:880,end:210,duration:.24,volume:.025,type:'triangle',filter:1400,delay:.52});
-    noiseBurst({duration:.2,volume:.035,low:700,high:3200,decay:3,delay:.82});
+    tone({freq:39,end:67,duration:1.15,volume:.065,type:'sawtooth',filter:135});
+    noiseBurst({duration:.8,volume:.055,low:48,high:510,decay:.65,delay:.08});
+    noiseBurst({duration:.42,volume:.038,low:650,high:2100,decay:2.1,delay:.72});
+    tone({freq:118,end:54,duration:.6,volume:.025,type:'sine',filter:220,delay:1.05});
     return;
   }
   if(kind==='door'){
-    tone({freq:38,end:26,duration:1.05,volume:.1,type:'sawtooth',filter:115});
-    noiseBurst({duration:.9,volume:.09,low:35,high:360,decay:.55,delay:.05});
-    tone({freq:210,end:62,duration:.52,volume:.045,type:'square',filter:320,delay:.42});
-    noiseBurst({duration:.28,volume:.065,low:180,high:1100,decay:1.2,delay:.86});
+    noiseBurst({duration:1.25,volume:.085,low:32,high:260,decay:.45});
+    tone({freq:44,end:29,duration:1.35,volume:.075,type:'sawtooth',filter:95,delay:.03});
+    noiseBurst({duration:.62,volume:.05,low:180,high:780,decay:.8,delay:.68});
+    tone({freq:78,end:42,duration:.48,volume:.026,type:'sine',filter:150,delay:1.05});
   }
 }
 const dustGeometry = new THREE.BufferGeometry();
