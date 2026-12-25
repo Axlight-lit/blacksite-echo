@@ -10,20 +10,20 @@ root.innerHTML = `
     </div>
     <div class="objective"><div class="kicker">CURRENT ASSIGNMENT</div><div id="objectiveText">Restore power to Maintenance Sector A.</div></div>
     <div class="crosshair"></div><div class="prompt" id="prompt"></div>
-    <div class="equipment"><span id="torchState">FLASHLIGHT // OFF</span><span id="batteryState">BATTERY 100%</span></div>
+    <div class="equipment"><div class="stamina-unit"><div class="meter-label"><span>STAMINA</span><strong id="staminaValue">100%</strong></div><div class="meter-track"><i id="staminaFill"></i></div></div><span id="torchState">FLASHLIGHT // OFF</span><span id="batteryState">BATTERY 100%</span></div>
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
   <section class="panel" id="startPanel">
     <div class="menu-grid"></div><div class="menu-mark"><strong>FACILITY 09</strong>RESTRICTED ACCESS<br>ALL ACTIVITY MONITORED</div>
     <div class="panel-card">
-      <div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
+      <div class="lobby-topline"><span>BLACKSITE-09</span><span class="live-indicator">SYSTEM ONLINE</span><span>SECURITY LEVEL // 04</span></div><div class="eyebrow">A BLACKSITE-09 INCIDENT</div>
       <h1>BLACKSITE<span>: ECHO</span></h1>
-      <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div>
+      <div class="tagline">SOME JOBS AREN'T WORTH THE MONEY.</div><div class="lobby-divider"><span>PERSONNEL FILE // 0017</span><span>● CLASSIFIED</span></div>
       <p class="intro">ETHAN COLE // CONTRACT MAINTENANCE<br>One shift. One isolated research facility. A paycheck he can't afford to turn down.<br><br>Restore auxiliary power. Complete the assignment. Ignore anything that isn't in the work order.</p>
-      <button class="primary" id="startButton">BEGIN SHIFT</button>
+      <div class="start-row"><button class="primary" id="startButton">BEGIN SHIFT</button><span class="start-note">PRESS TO ENTER<br>YOUR ASSIGNMENT AWAITS</span></div>
       <div class="controls"><div><b>W A S D</b> &nbsp; MOVE</div><div><b>MOUSE</b> &nbsp; LOOK</div><div><b>E</b> &nbsp; INTERACT</div><div><b>SHIFT</b> &nbsp; SPRINT</div><div><b>F</b> &nbsp; FLASHLIGHT</div><div><b>ESC</b> &nbsp; PAUSE</div></div>
-      <div class="menu-meta"><span>BLACKSITE-09</span><span>BUILD 0.2.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div>
+      <div class="menu-meta"><span>BLACKSITE-09</span><span>BUILD 0.3.0 // PRE-ALPHA</span><span>HEADPHONES RECOMMENDED</span></div>
     </div>
   </section>
   <section class="panel hidden" id="pausePanel">
@@ -42,7 +42,7 @@ scene.fog = new THREE.FogExp2(0x080d10, 0.033);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 90);
 camera.position.set(0, 1.68, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 5.3));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 6));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -248,6 +248,7 @@ silhouette.visible=false;
 
 const keys={}; let yaw=0,pitch=0,locked=false,started=false,paused=false;
 let velocityX=0,velocityZ=0,bobTime=0,smoothYaw=0,smoothPitch=0;
+let stamina=100,staminaRegenWait=0;
 let hasCard=false,powerOn=false,doorOpen=false,ending=false;
 const clock=new THREE.Clock();
 const blockers=[{x:1.62,z:-3.4,r:.45}];
@@ -299,7 +300,12 @@ function move(dt){
   if(keys.KeyD||keys.ArrowRight)dir.add(right);
   if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
   if(dir.lengthSq()>0)dir.normalize();
-  const speed=(keys.ShiftLeft||keys.ShiftRight?3.9:2.45);
+  const wantsSprint=(keys.ShiftLeft||keys.ShiftRight)&&dir.lengthSq()>0.01&&stamina>0;
+  const speed=(wantsSprint?3.9:2.45);
+  if(wantsSprint){stamina=Math.max(0,stamina-dt*24);staminaRegenWait=1.15;}else if(staminaRegenWait>0){staminaRegenWait=Math.max(0,staminaRegenWait-dt);}else{stamina=Math.min(100,stamina+dt*17);}
+  $('#staminaValue').textContent=Math.round(stamina)+'%';
+  $('#staminaFill').style.width=stamina+'%';
+  $('#staminaFill').classList.toggle('low',stamina<25);
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-1.65,1.65);
@@ -309,7 +315,7 @@ function move(dt){
     camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
-  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(keys.ShiftLeft||keys.ShiftRight?1.55:1.35)){sfx('step',keys.ShiftLeft||keys.ShiftRight);stepDistance=0;}}else stepDistance=0;
+  if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(wantsSprint?1.55:1.35)){sfx('step',wantsSprint);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
   const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
@@ -344,4 +350,4 @@ function tick(){
   renderer.render(scene,camera);
 }
 tick();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,4))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio || 1,6))});
