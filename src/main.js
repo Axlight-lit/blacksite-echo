@@ -65,9 +65,9 @@ renderer.toneMappingExposure = 1.12;
 root.prepend(renderer.domElement);
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight(0x9aabb0, 0x101719, 0.28));
-const ambient = new THREE.AmbientLight(0x78918d, 0.18); scene.add(ambient);
-const playerLamp = new THREE.PointLight(0xc5dfd5, 0.32, 5, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
+scene.add(new THREE.HemisphereLight(0xb9c9c4, 0x26302d, 0.62));
+const ambient = new THREE.AmbientLight(0x9eaaa0, 0.48); scene.add(ambient);
+const playerLamp = new THREE.PointLight(0xd6e6d9, 0.62, 7, 2); playerLamp.position.set(0, 2.15, 6); scene.add(playerLamp);
 // Player-mounted flashlight: a focused beam with soft distance falloff.
 const flashlight = new THREE.SpotLight(0xe0f0e8, 0, 22, Math.PI / 6.2, .55, 1.15);
 flashlight.position.set(0, 0, 0);
@@ -162,32 +162,43 @@ dustGeometry.setAttribute('position',new THREE.BufferAttribute(dustPositions,3))
 const dust = new THREE.Points(dustGeometry,new THREE.PointsMaterial({color:0xaabdb4,size:.022,transparent:true,opacity:.28,depthWrite:false}));
 scene.add(dust);
 
+function makeSurfaceTexture(base, grout, seed=1){
+  const c=document.createElement('canvas');c.width=1024;c.height=1024;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,1024,1024);
+  let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+  for(let i=0;i<52000;i++){const v=rand();ctx.fillStyle=v>.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.045)';const x=rand()*1024,y=rand()*1024,w=1+rand()*3;ctx.fillRect(x,y,w,w);}
+  if(grout){ctx.strokeStyle=grout;ctx.lineWidth=3;for(let y=0;y<=1024;y+=256){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1024,y);ctx.stroke();}for(let x=0;x<=1024;x+=256){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1024);ctx.stroke();}}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;
+}
+const floorMap=makeSurfaceTexture('#343b38','rgba(13,20,18,.42)',18);floorMap.repeat.set(3.5,5.5);
+const wallMap=makeSurfaceTexture('#59615b',null,42);wallMap.repeat.set(2.2,1.4);
+const darkMap=makeSurfaceTexture('#202a27',null,91);darkMap.repeat.set(2,2);
+const woodMap=makeSurfaceTexture('#514b3d','rgba(18,16,12,.28)',27);woodMap.repeat.set(2,1);
 const mats = {
-  floor: new THREE.MeshStandardMaterial({color:0x252d2e, roughness:.94}),
-  wall: new THREE.MeshStandardMaterial({color:0x303a3a, roughness:.88}),
-  dark: new THREE.MeshStandardMaterial({color:0x11191b, roughness:.9}),
-  metal: new THREE.MeshStandardMaterial({color:0x58615d, metalness:.68, roughness:.48}),
-  trim: new THREE.MeshStandardMaterial({color:0x75827b, metalness:.55, roughness:.5}),
-  glass: new THREE.MeshStandardMaterial({color:0x182c30, metalness:.35, roughness:.2, emissive:0x071719}),
-  warning: new THREE.MeshStandardMaterial({color:0x9b6d35, emissive:0x38200b, roughness:.7}),
-  screen: new THREE.MeshStandardMaterial({color:0x7dc3aa, emissive:0x245b48, emissiveIntensity:1.4})
+  floor: new THREE.MeshStandardMaterial({color:0x9aa09a,map:floorMap,roughness:.92}),
+  wall: new THREE.MeshStandardMaterial({color:0xa0a59b,map:wallMap,roughness:.94}),
+  dark: new THREE.MeshStandardMaterial({color:0x778079,map:darkMap,roughness:.9}),
+  metal: new THREE.MeshStandardMaterial({color:0x9ba39c,metalness:.58,roughness:.52}),
+  trim: new THREE.MeshStandardMaterial({color:0xb2b8ad,metalness:.32,roughness:.55}),
+  glass: new THREE.MeshStandardMaterial({color:0x33484a,metalness:.25,roughness:.18,transparent:true,opacity:.62,emissive:0x152a29}),
+  warning: new THREE.MeshStandardMaterial({color:0xb28b50,emissive:0x30200b,roughness:.72}),
+  screen: new THREE.MeshStandardMaterial({color:0x9ac8a6,emissive:0x376448,emissiveIntensity:1.1})
 };
 function box(w,h,d,mat,x,y,z,cast=false,receive=true){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
   m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=receive; scene.add(m); return m;
 }
-function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
-  const light = new THREE.PointLight(color,intensity,12,2); light.position.set(x,y,z); scene.add(light);
-  const fixture=box(.55,.08,.22,mats.dark,x,2.94,z);
-  const glow=new THREE.Mesh(new THREE.BoxGeometry(.38,.018,.12),new THREE.MeshBasicMaterial({color})); glow.position.set(x,2.89,z); scene.add(glow);
+const lobbyLights=[];
+function areaLight(x,y,z,color=0x9bc8b3,intensity=2.0){
+  const light = new THREE.PointLight(color,intensity,21,1.55); light.position.set(x,y,z); light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
+  const fixture=box(.72,.08,.24,mats.dark,x,2.94,z);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.48,.022,.14),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9})); glow.position.set(x,2.89,z); scene.add(glow);light.userData.glow=glow;
   return light;
 }
 // Main abandoned reception lobby, opening into the original maintenance corridor.
-const lobbyLights=[];
-function lobbyAreaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
-  const light=new THREE.PointLight(color,intensity,15,2);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
-  box(.72,.09,.28,mats.dark,x,3.34,z);
-  const glow=new THREE.Mesh(new THREE.BoxGeometry(.54,.025,.16),new THREE.MeshBasicMaterial({color}));glow.position.set(x,3.285,z);scene.add(glow);
+function lobbyAreaLight(x,y,z,color=0xb8d0bf,intensity=2.65){
+  const light=new THREE.PointLight(color,intensity,25,1.45);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
+  box(.86,.1,.3,mats.dark,x,3.34,z);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.18),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));glow.position.set(x,3.285,z);scene.add(glow);light.userData.glow=glow;
   return light;
 }
 // Lobby shell: broad reception space with a low ceiling and a dark corridor throat.
@@ -195,21 +206,32 @@ box(14,.22,18,mats.floor,0,-.13,0,true);
 box(14,.22,18,mats.dark,0,3.62,0);
 for(const x of [-7.12,7.12])box(.22,3.75,18,mats.wall,x,1.72,0,true);
 box(14,3.75,.22,mats.wall,0,1.72,8.92,true);
+// Continuous side returns and skirting close the room edges; the player cannot step out of the level.
+box(.28,3.75,18.4,mats.dark,-7.02,1.72,0,true);box(.28,3.75,18.4,mats.dark,7.02,1.72,0,true);
+box(14,.32,.32,mats.dark,0,.16,8.76);
 for(const x of [-6.8,6.8])box(.18,.18,17.6,mats.trim,x,3.38,0);
 for(let z=7;z>=-7;z-=3.5){
   box(13.8,.08,.12,mats.dark,0,3.48,z);
   for(const x of [-4.7,0,4.7])box(.055,.08,.16,mats.metal,x,3.42,z-.3);
 }
 // Lobby ceiling panels and a few failed fluorescent fixtures.
-const lampGlow=new THREE.MeshBasicMaterial({color:0xb7d5c1});
+const lampGlow=new THREE.MeshBasicMaterial({color:0xd7e4d8});
 for(const [x,z] of [[-4.5,5],[0,5],[4.5,5],[-4.5,0],[0,0],[4.5,0],[-4.5,-5],[0,-5],[4.5,-5]]){
-  lobbyAreaLight(x,3.3,z,0xb1d1bc,(x===0&&z===0)?.58:1.15);
+  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?2.0:2.65);
   box(1.35,.035,.28,mats.dark,x,3.28,z);
   box(1.08,.018,.12,lampGlow,x,3.255,z);
 }
 // Reception desk, counter front, worn work surface and abandoned workstation.
-const deskMat=new THREE.MeshStandardMaterial({color:0x343c37,roughness:.94});
-const woodMat=new THREE.MeshStandardMaterial({color:0x4b4b3e,roughness:.96});
+// A proper back-office partition, glazed service window and readable reception signage.
+box(5.2,2.65,.18,mats.dark,-2.15,1.34,-7.9,true);
+box(4.5,1.15,.055,mats.glass,-2.15,2.12,-7.79);
+box(5.35,.12,.3,mats.trim,-2.15,2.82,-7.72);
+box(2.1,.12,.2,mats.warning,-2.15,3.0,-7.72);
+const signPlate=box(2.7,.52,.08,mats.dark,-2.15,3.12,8.73);
+const signText=box(1.8,.08,.025,mats.screen,-2.15,3.14,8.67);
+const deskMap=makeSurfaceTexture('#514b40',null,121);deskMap.repeat.set(2,1);
+const deskMat=new THREE.MeshStandardMaterial({color:0xa0a49b,map:darkMap,roughness:.92});
+const woodMat=new THREE.MeshStandardMaterial({color:0xb2a58c,map:deskMap,roughness:.88});
 box(3.5,.92,.92,deskMat,-2.45,.48,-.65,true);
 box(3.72,.12,1.08,woodMat,-2.45,1.0,-.65,true);
 box(3.48,.08,.08,mats.metal,-2.45,.12,-1.13);
@@ -235,6 +257,17 @@ box(.98,.08,.76,mats.metal,4.9,.46,-2.8);
 box(.55,.65,.08,mats.dark,4.9,.82,-3.12);
 box(.42,.34,.025,mats.screen,4.9,.86,-3.065);
 // Filing cabinets, notice board, wall signage and scattered office clutter.
+// Desk details: drawer seams, handles, a desk lamp, folders and a chair with a proper back.
+for(let i=0;i<3;i++){box(.82,.018,.018,mats.metal,-3.65,.38+i*.23,-1.12);box(.12,.06,.025,mats.trim,-3.65,.38+i*.23,-1.14);}
+const deskLamp= new THREE.Group();deskLamp.position.set(-1.25,1.08,-.62);scene.add(deskLamp);
+const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.035,16),mats.metal);deskLamp.add(lampBase);
+const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.34,10),mats.metal);lampStem.position.y=.18;deskLamp.add(lampStem);
+const lampShade=new THREE.Mesh(new THREE.ConeGeometry(.17,.2,16,1,true),new THREE.MeshStandardMaterial({color:0x9a9b83,side:THREE.DoubleSide,roughness:.7}));lampShade.position.set(0,.39,0);deskLamp.add(lampShade);
+const deskLampLight=new THREE.PointLight(0xe3c99a,.42,4);deskLampLight.position.set(0,.28,0);deskLamp.add(deskLampLight);
+for(let i=0;i<3;i++){const folder=box(.28,.045,.38,new THREE.MeshStandardMaterial({color:[0x666f62,0x77715c,0x505d58][i],roughness:.95}),-3.45+i*.3,1.12,-.8);folder.rotation.y=-.12+i*.08;}
+// A clearly recognizable reception sign and framed office directory.
+box(2.6,.68,.08,mats.dark,4.9,2.45,8.75);box(1.85,.045,.025,mats.screen,4.9,2.55,8.69);box(1.2,.025,.025,mats.trim,4.9,2.34,8.69);
+
 for(const x of [-6.25,6.22]){
   for(let i=0;i<3;i++){
     box(.58,1.35,.82,mats.dark,x,.68,-4.5+i*1.2,true);
@@ -313,7 +346,7 @@ $('#resumeButton').addEventListener('click',()=>setPaused(false));
 renderer.domElement.addEventListener('click',()=>{if(started&&!paused&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(started&&!locked&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}});
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=THREE.MathUtils.clamp(pitch,-1.2,1.2)});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?72:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&started&&!paused){paused=true;$('#pausePanel').classList.remove('hidden')}if(e.code==='KeyE'&&started&&!paused)interact();if(e.code==='KeyF'&&!e.repeat&&started&&!paused){if(!audioContext)initAudio();torchOn=!torchOn&&battery>0;flashlight.intensity=torchOn?58:0;$('#torchState').textContent='FLASHLIGHT // '+(torchOn?'ON':'OFF');sfx('torch');showToast(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 
 function interact(){
@@ -323,8 +356,8 @@ function interact(){
   }
   if(!powerOn&&Math.hypot(p.x-1.62,p.z+13.4)<2.1){
     if(!hasCard){sfx('denied');showToast('ACCESS DENIED // MAINTENANCE CARD REQUIRED');return}
-    powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.28;playerLamp.intensity=1.25;
-    scene.fog.density=.027;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
+    powerOn=true;sfx('power');consoleScreen.material=mats.screen;ambient.intensity=.72;playerLamp.intensity=1.05;
+    scene.fog.density=.021;doorLamp.material=new THREE.MeshBasicMaterial({color:0x6dbb91});
     showToast('POWER RESTORED // AUXILIARY SYSTEMS ONLINE');
     objective('Proceed to the security door at the end of the corridor.');return;
   }
@@ -353,7 +386,7 @@ function move(dt){
   if(keys.KeyA||keys.ArrowLeft)dir.sub(right);
   if(dir.lengthSq()>0)dir.normalize();
   const wantsSprint=(keys.ShiftLeft||keys.ShiftRight)&&dir.lengthSq()>0.01&&stamina>0;
-  const speed=(wantsSprint?3.9:2.45);
+  const speed=(wantsSprint?3.45:2.15);
   if(wantsSprint){stamina=Math.max(0,stamina-dt*24);staminaRegenWait=1.15;}else if(staminaRegenWait>0){staminaRegenWait=Math.max(0,staminaRegenWait-dt);}else{stamina=Math.min(100,stamina+dt*17);}
   $('#staminaValue').textContent=Math.round(stamina)+'%';
   $('#staminaFill').style.width=stamina+'%';
@@ -361,7 +394,7 @@ function move(dt){
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
-  const lobbyWidth=THREE.MathUtils.lerp(1.65,6.45,THREE.MathUtils.smoothstep(nz,-10,-5));
+  const lobbyWidth=THREE.MathUtils.lerp(1.48,6.15,THREE.MathUtils.smoothstep(nz,-10,-5));
   const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   const deskBlocked=nx<-.58&&nx>-4.32&&nz> -1.25&&nz<.05;
   if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)&&!deskBlocked){
@@ -371,12 +404,13 @@ function move(dt){
   const moving=Math.abs(velocityX)+Math.abs(velocityZ)>.25;
   if(moving){stepDistance+=Math.hypot(velocityX,velocityZ)*dt;if(stepDistance>(wantsSprint?1.55:1.35)){sfx('step',wantsSprint);stepDistance=0;}}else stepDistance=0;
   bobTime+=dt*(keys.ShiftLeft||keys.ShiftRight?11:8);
-  const targetY=1.68+(moving?Math.sin(bobTime)*.022:0);
+  const targetY=1.68+(moving?Math.sin(bobTime)*.032:0);
   camera.position.y=THREE.MathUtils.damp(camera.position.y,targetY,12,dt);
   smoothYaw=THREE.MathUtils.damp(smoothYaw,yaw,18,dt);
   smoothPitch=THREE.MathUtils.damp(smoothPitch,pitch,18,dt);
   camera.rotation.order='YXZ';camera.rotation.y=smoothYaw;camera.rotation.x=smoothPitch;
-  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.012:0,8,dt);
+  camera.rotation.z=THREE.MathUtils.damp(camera.rotation.z,moving?-velocityX*.018:0,7,dt);
+  camera.rotation.x+=moving?Math.sin(bobTime*.5)*.0015:0;
   playerLamp.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
   $('#batteryState').textContent='BATTERY '+Math.round(battery)+'%';
   if(torchOn){battery=Math.max(0,battery-dt*.16);if(battery===0){torchOn=false;flashlight.intensity=0;$('#torchState').textContent='FLASHLIGHT // OFF';showToast('FLASHLIGHT BATTERY DEPLETED')}}
@@ -389,15 +423,17 @@ function atmosphere(dt){
   }
   const t=clock.elapsedTime;
   for(const light of lobbyLights){
-    const wave=(Math.sin(t*13+light.userData.phase)+Math.sin(t*5.7+light.userData.phase*2))*.5;
-    const outage=wave>.82?.08:wave<-.92?.42:1;
-    light.intensity=light.userData.base*outage;
+    const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
+    const dip=wave>.91?.28:wave<-.94?.62:1;
+    const shimmer=1+Math.sin(t*29+light.userData.phase)*.035;
+    light.intensity=light.userData.base*dip*shimmer;
+    if(light.userData.glow){light.userData.glow.material.opacity=.52+.42*dip;}
   }
   // Slow drifting dust adds depth without expensive particle simulation.
   const a=dust.geometry.attributes.position;
   for(let i=0;i<dustCount;i++){let y=a.array[i*3+1]+dt*.018;if(y>3)y=.15;a.array[i*3+1]=y;}
   a.needsUpdate=true;
-  flashlight.intensity=torchOn?72:0;
+  flashlight.intensity=torchOn?58:0;
 }
 function finish(){ending=true;paused=true;$('#pausePanel').classList.remove('hidden');$('#pausePanel .eyebrow').textContent='BLACKSITE-09 // FIRST SHIFT COMPLETE';$('#pausePanel h1').textContent='TRANSMISSION';$('#pausePanel .intro').textContent='The door opens. Somewhere beyond it, a speaker crackles to life. “Thank you for letting me in.” This is only the beginning.';$('#resumeButton').textContent='RETURN TO MENU';$('#resumeButton').onclick=()=>location.reload();showToast('SIGNAL DETECTED // SOURCE UNKNOWN')}
 function tick(){
