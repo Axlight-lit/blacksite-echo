@@ -362,7 +362,8 @@ function move(dt){
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   const lobbyWidth=nz>-8.2?6.45:1.65;\n  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
-  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)){
+  const deskBlocked=nx>-.58&&nx<-4.32&&nz> -1.25&&nz<.05;
+  if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)&&!deskBlocked){
     if(!doorOpen && nz < -39.05) nz=camera.position.z;
     camera.position.x=nx;camera.position.z=nz;
   }else{velocityX=0;velocityZ=0;}
@@ -386,8 +387,11 @@ function atmosphere(dt){
     if(scareTimer>18){scareDone=true;silhouette.visible=true;showToast('MOTION DETECTED // SECTOR A');setTimeout(()=>{silhouette.visible=false},1500)}
   }
   const t=clock.elapsedTime;
-  const flicker=(Math.sin(t*17)+Math.sin(t*7.3))>1.88?.25:1;
-  scene.children.forEach(o=>{if(o.isPointLight&&o!==playerLamp&&o!==flashlight&&o.intensity>0.5)o.intensity=(o.userData.base??(o.userData.base=o.intensity))*flicker});
+  for(const light of lobbyLights){
+    const wave=(Math.sin(t*13+light.userData.phase)+Math.sin(t*5.7+light.userData.phase*2))*.5;
+    const outage=wave>.82?.08:wave<-.92?.42:1;
+    light.intensity=light.userData.base*outage;
+  }
   // Slow drifting dust adds depth without expensive particle simulation.
   const a=dust.geometry.attributes.position;
   for(let i=0;i<dustCount;i++){let y=a.array[i*3+1]+dt*.018;if(y>3)y=.15;a.array[i*3+1]=y;}
