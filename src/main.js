@@ -360,8 +360,9 @@ function move(dt){
   $('#staminaFill').classList.toggle('low',stamina<25);
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
-  const lobbyWidth=nz>-8.2?6.45:1.65;\n  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
+  const lobbyWidth=THREE.MathUtils.lerp(1.65,6.45,THREE.MathUtils.smoothstep(nz,-10,-5));
+  const nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   const deskBlocked=nx<-.58&&nx>-4.32&&nz> -1.25&&nz<.05;
   if(!(Math.abs(nx-1.62)<.48&&Math.abs(nz+13.4)<.48)&&!deskBlocked){
     if(!doorOpen && nz < -39.05) nz=camera.position.z;
