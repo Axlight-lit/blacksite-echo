@@ -184,7 +184,7 @@ function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
 }
 // Main abandoned reception lobby, opening into the original maintenance corridor.
 const lobbyLights=[];
-function areaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
+function lobbyAreaLight(x,y,z,color=0x9bc8b3,intensity=1.1){
   const light=new THREE.PointLight(color,intensity,15,2);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
   box(.72,.09,.28,mats.dark,x,3.34,z);
   const glow=new THREE.Mesh(new THREE.BoxGeometry(.54,.025,.16),new THREE.MeshBasicMaterial({color}));glow.position.set(x,3.285,z);scene.add(glow);
@@ -203,7 +203,7 @@ for(let z=7;z>=-7;z-=3.5){
 // Lobby ceiling panels and a few failed fluorescent fixtures.
 const lampGlow=new THREE.MeshBasicMaterial({color:0xb7d5c1});
 for(const [x,z] of [[-4.5,5],[0,5],[4.5,5],[-4.5,0],[0,0],[4.5,0],[-4.5,-5],[0,-5],[4.5,-5]]){
-  areaLight(x,3.3,z,0xb1d1bc,(x===0&&z===0)?.58:1.15);
+  lobbyAreaLight(x,3.3,z,0xb1d1bc,(x===0&&z===0)?.58:1.15);
   box(1.35,.035,.28,mats.dark,x,3.28,z);
   box(1.08,.018,.12,lampGlow,x,3.255,z);
 }
