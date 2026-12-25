@@ -1,4 +1,4 @@
-name: Deploy BLACKSITE: ECHO
+name: "Deploy BLACKSITE: ECHO"
 on:
   push:
     branches: [main]
