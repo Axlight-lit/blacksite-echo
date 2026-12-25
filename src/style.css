@@ -115,3 +115,56 @@ body.game-active #hud{opacity:1}
 #pausePanel .primary:hover{background:#f0f4ec;transform:translateY(-2px)}
 #pausePanel .pause-meta{display:flex;justify-content:space-between;gap:14px;margin-top:24px;padding-top:14px;border-top:1px solid #b7cdb526;color:#829487;font-size:7px;letter-spacing:1.2px}
 @media(max-width:640px){#pausePanel .panel-card{padding:26px}#pausePanel .pause-meta{flex-direction:column;gap:8px}}
+
+/* Pause screen: restrained facility terminal, with a clear hierarchy and no floating card look. */
+#pausePanel{
+  display:flex;align-items:center;justify-content:center;padding:clamp(18px,5vw,64px);
+  background:rgba(1,5,4,.9);backdrop-filter:blur(14px);
+}
+#pausePanel:before{
+  content:"";position:absolute;inset:22px;border:1px solid rgba(174,201,178,.16);
+  pointer-events:none;
+}
+#pausePanel .panel-card{
+  width:min(760px,92vw);min-height:430px;position:relative;display:flex;flex-direction:column;
+  justify-content:space-between;padding:clamp(24px,5vw,52px);
+  background:linear-gradient(125deg,rgba(13,22,18,.98),rgba(5,10,8,.98) 72%);
+  border:1px solid rgba(176,204,178,.32);box-shadow:0 32px 100px #000d;
+}
+#pausePanel .panel-card:before{
+  content:none;
+}
+#pausePanel .pause-top,#pausePanel .pause-bottom{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  color:#8fa293;font:500 8px 'IBM Plex Mono',monospace;letter-spacing:2px;
+}
+#pausePanel .pause-top{padding-bottom:15px;border-bottom:1px solid #b7cdb52b}
+#pausePanel .pause-live{color:#a8b9a8}
+#pausePanel .pause-live i{
+  display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:50%;
+  background:#b3c6a9;box-shadow:0 0 10px #b3c6a9;
+}
+#pausePanel .pause-main{padding:38px 0 42px}
+#pausePanel .pause-kicker{font:500 8px 'IBM Plex Mono',monospace;letter-spacing:2.5px;color:#9bb39d}
+#pausePanel h1{
+  margin:18px 0 16px;font:800 clamp(66px,11vw,108px)/.78 'Barlow Condensed',sans-serif;
+  letter-spacing:1px;color:#eef2e9;
+}
+#pausePanel h1 em{font-style:normal;color:#9db59f}
+#pausePanel .intro{max-width:390px;margin:24px 0 30px;color:#aebcaf;font:400 10px/1.9 'IBM Plex Mono',monospace}
+#pausePanel .primary{
+  display:flex;align-items:center;justify-content:space-between;gap:50px;min-width:240px;
+  padding:16px 19px;background:#dce5d9;color:#111a13;border:0;
+  font:600 9px 'IBM Plex Mono',monospace;letter-spacing:1.8px;transition:background .2s,transform .2s;
+}
+#pausePanel .primary b{font-size:17px;font-weight:400}
+#pausePanel .primary:hover{background:#f1f4eb;transform:translateY(-2px)}
+#pausePanel .pause-bottom{padding-top:15px;border-top:1px solid #b7cdb52b;color:#77897b;font-size:7px}
+#pausePanel .pause-bottom b{color:#e1e9df;font-weight:600}
+@media(max-width:600px){
+  #pausePanel:before{inset:10px}
+  #pausePanel .panel-card{min-height:390px;padding:24px}
+  #pausePanel .pause-top,#pausePanel .pause-bottom{font-size:7px;letter-spacing:1px}
+  #pausePanel .pause-bottom{align-items:flex-start;flex-direction:column;gap:8px}
+  #pausePanel .pause-main{padding:30px 0}
+}
