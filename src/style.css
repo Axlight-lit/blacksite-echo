@@ -106,3 +106,5 @@ h1 span{display:block;color:#9fb8a5;letter-spacing:6px;font-size:.78em;margin-to
  #startPanel .menu-meta{align-items:flex-start}
  #startPanel h1{font-size:clamp(50px,13vw,76px)}
 }
+
+#hud{opacity:0;transition:opacity .45s ease}body.game-active #hud{opacity:1}
