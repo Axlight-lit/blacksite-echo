@@ -123,7 +123,7 @@ block(credential, 'credential chip', .22, .03, .1, .12, .012, .1, amber);
 const gateFrame = block(lobby, 'security frame', 0, 3.3, -20.7, 8.8, 6.6, .8, steel);
 const gate = new THREE.Group(); gate.position.set(0, 0, -20.3); lobby.add(gate);
 const left = block(gate, 'left bulkhead leaf', -2.05, 2.8, 0, 4, 5.6, .35, steel);
-const right = block(gate, 'right bulkhead leaf', 2.05, 2.8, 0, 4, 5.6, steel);
+const right = block(gate, 'right bulkhead leaf', 2.05, 2.8, 0, 4, 5.6, .35, steel);
 block(gate, 'left inset', -2.05, 2.8, .19, 3.55, 5.1, .06, dark);
 block(gate, 'right inset', 2.05, 2.8, .19, 3.55, 5.1, .06, dark);
 block(lobby, 'threshold', 0, .08, -20.2, 8.2, .16, 1.1, amber);
