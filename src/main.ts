@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 
 type State = 'menu'|'descent'|'playing'|'paused'|'complete';
@@ -22,10 +20,9 @@ const $=<T extends HTMLElement>(s:string)=>{const e=root!.querySelector<T>(s);if
 const boot=$('#boot');let bootHidden=false;const menu=$('#menu'),pause=$('#pause'),complete=$('#complete'),objective=$('#objective'),prompt=$('#prompt'),toast=$('#toast'),dialogue=$('#dialogue'),line=$('#line');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#080d0d');scene.fog=new THREE.FogExp2('#0b100e',.018);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,120);
-const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:true,powerPreference:'high-performance'});
 const mem=(navigator as Navigator&{deviceMemory?:number}).deviceMemory??4,low=mem<=4||(navigator.hardwareConcurrency||4)<=4;
-const QUALITY_LEVEL=7;renderer.setPixelRatio(Math.min((devicePixelRatio||1)*Math.min(QUALITY_LEVEL/5,1.5),2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!low;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.62;pmrem.dispose();
+const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:false,powerPreference:'high-performance'});
+const renderScale=low?0.82:Math.min(devicePixelRatio||1,1.2);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.78;renderer.shadowMap.enabled=false;
 const world=new THREE.Group();scene.add(world);
 const colliders:THREE.Box3[]=[];
 function texture(base:string,seed:number,scale:number):THREE.CanvasTexture{
@@ -53,16 +50,16 @@ scene.add(new THREE.HemisphereLight(0xc0cbbf,0x1c2520,.65));scene.add(new THREE.
 const lamps:THREE.PointLight[]=[];
 function lamp(x:number,y:number,z:number,color:number,intensity:number,range:number,blink=false){const l=new THREE.PointLight(color,intensity,range,2);l.position.set(x,y,z);l.userData={blink,base:intensity,phase:Math.random()*6};scene.add(l);lamps.push(l);return l}
 // ATRIUM 09 — a new arrival concourse, replacing the old maintenance corridor.
-scene.fog=new THREE.FogExp2('#0b1212',.0105);
+scene.fog=new THREE.FogExp2('#050807',.042);
 const polished=new THREE.MeshStandardMaterial({color:'#aeb8b0',map:floorTex,bumpMap:floorTex,bumpScale:.016,roughness:.28,metalness:.2});
 const architectural=new THREE.MeshStandardMaterial({color:'#929d96',map:concreteTex,bumpMap:concreteTex,bumpScale:.04,roughness:.76});
 const satin=new THREE.MeshStandardMaterial({color:'#8a9992',map:metalTex,bumpMap:metalTex,bumpScale:.012,roughness:.26,metalness:.84});
 const smokedGlass=new THREE.MeshPhysicalMaterial({color:'#18302d',roughness:.12,metalness:.35,transparent:true,opacity:.38,clearcoat:1,clearcoatRoughness:.08});
 const warmLED=new THREE.MeshStandardMaterial({color:'#e6d3ad',emissive:'#d5a66c',emissiveIntensity:1.4});
 const tealLED=new THREE.MeshStandardMaterial({color:'#9ac7bd',emissive:'#3f9f96',emissiveIntensity:1.2});
-scene.add(new THREE.HemisphereLight(0xc9d8d2,0x17201f,.82));
-const keyLight=new THREE.DirectionalLight(0xdbe6df,1.05);keyLight.position.set(-8,14,9);keyLight.castShadow=!low;keyLight.shadow.mapSize.set(low?512:1536,low?512:1536);scene.add(keyLight);
-const fillLight=new THREE.DirectionalLight(0x829f9b,.4);fillLight.position.set(9,8,-18);scene.add(fillLight);
+scene.add(new THREE.HemisphereLight(0x52645d,0x080b09,.16));
+const keyLight=new THREE.DirectionalLight(0x87958b,.12);keyLight.position.set(-8,14,9);scene.add(keyLight);
+const fillLight=new THREE.DirectionalLight(0x31443f,.08);fillLight.position.set(9,8,-18);scene.add(fillLight);
 box(world,'Atrium stone floor',0,-.22,-5,30.2,.44,62,polished);
 box(world,'Atrium ceiling',0,12.3,-5,30.2,.5,62,dark);
 box(world,'Atrium north wall',0,6,-35.8,30.2,12.4,.7,architectural);
@@ -203,50 +200,44 @@ for(let i=0;i<6;i++)box(monitor,'Monitor data trace',.12,-.48+i*.18,0,.02,.025,1
 coll(9.6,-23.8,2.6,1.2);
 const player={x:0,z:-6.4,yaw:Math.PI,pitch:0,stamina:100};
 const terminalPos=new THREE.Vector3(3.5,0,1.7),gatePosition=new THREE.Vector3(0,0,3.15);
-let lobbyReady=false,lobbyFallback=false;
-const beginButton=$('#begin') as HTMLButtonElement;beginButton.disabled=true;beginButton.innerHTML='LOADING FACILITY <b>…</b>';
-const lobbyLoader=new GLTFLoader();
-const lobbyStatus=boot.querySelector<HTMLElement>('.boot-status');if(lobbyStatus)lobbyStatus.innerHTML='LOADING INTAKE CONCOURSE <span>3D ASSETS</span>';
-lobbyLoader.load('https://cdn.3dassets.dev/assets/26326/v1/model.glb',gltf=>{
- const lobby=gltf.scene;const bounds=new THREE.Box3().setFromObject(lobby);const centre=bounds.getCenter(new THREE.Vector3());lobby.position.x-=centre.x;lobby.position.z-=centre.z;lobby.position.y-=bounds.min.y;
- lobby.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m instanceof THREE.MeshStandardMaterial){m.envMapIntensity=.78;m.color.multiplyScalar(.84);m.roughness=Math.max(.32,m.roughness)}}}});
- scene.add(lobby);
- for(const obj of [elevator,card,securityDesk,gate]){world.remove(obj);scene.add(obj)}
- world.visible=false;colliders.splice(0,colliders.length);
- elevator.scale.setScalar(.8);elevator.position.set(0,6,-6.4);elevator.rotation.y=Math.PI;
- cardPos.set(-2.35,1.17,-2.55);card.position.set(cardPos.x,cardPos.y,cardPos.z);
- securityDesk.scale.setScalar(.62);securityDesk.position.set(3.55,0,1.45);terminalPos.set(3.55,0,1.45);
- gate.scale.setScalar(.55);gate.position.copy(gatePosition);
- const gateFrame=new THREE.Group();scene.add(gateFrame);
- box(gateFrame,'Intake security portal lintel',0,2.95,3.15,5.35,.32,.48,satin,true);
- box(gateFrame,'Intake security portal left jamb',-2.55,1.5,3.15,.28,3,.48,satin,true);
- box(gateFrame,'Intake security portal right jamb',2.55,1.5,3.15,.28,3,.48,satin,true);
- box(gateFrame,'Intake security portal floor rail',0,.07,3.15,5.05,.14,.72,dark);
- box(gateFrame,'Portal status strip',0,2.72,2.89,4.6,.045,.035,red);
- const corridor=new THREE.Group();scene.add(corridor);
- box(corridor,'Restricted wing floor',0,-.12,9.65,7.55,.24,13.1,polished);
- box(corridor,'Restricted wing ceiling',0,4.18,9.65,7.55,.3,13.1,dark);
- box(corridor,'Restricted wing left wall',-3.88,2,9.65,.28,4,13.1,architectural);
- box(corridor,'Restricted wing right wall',3.88,2,9.65,.28,4,13.1,architectural);
- box(corridor,'Restricted wing end wall',0,2,16.15,7.55,4,.3,architectural);
- for(const z of [5.2,8.2,11.2,14.2]){box(corridor,'Wing ceiling beam',0,3.98,z,7.3,.18,.22,satin);box(corridor,'Wing ceiling diffuser',0,3.82,z,2.5,.045,.48,warmLED);lamp(0,3.5,z,0xd8c49e,1.7,8);for(const x of [-3.55,3.55])box(corridor,'Wing floor guide light',x,.03,z,.09,.045,.5,tealLED)}
- for(const x of [-3.2,3.2]){box(corridor,'Wing red warning beacon',x,3.2,5.4,.16,.16,.16,red);lamp(x,3.0,5.4,0xc84b3d,.8,5,true)}
- makeSign(corridor,'RESTRICTED WING / B',0,3.05,15.92,4.8,1.1,Math.PI);
- colliders.push(new THREE.Box3(new THREE.Vector3(-4.05,.1,4.2),new THREE.Vector3(-3.65,4,16.2)));
- colliders.push(new THREE.Box3(new THREE.Vector3(3.65,.1,4.2),new THREE.Vector3(4.05,4,16.2)));
- colliders.push(new THREE.Box3(new THREE.Vector3(3.0,.1,.85),new THREE.Vector3(4.25,2.1,2.05)));
- lamp(0,3.2,-.4,0xe0c89d,2.0,12);lamp(-4.8,2.8,1.7,0x9ac7bd,1.15,7);lamp(4.8,2.8,1.7,0x9ac7bd,1.15,7);
- scene.fog=new THREE.FogExp2('#0b100e',.016);
- lobbyReady=true;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';
- if(lobbyStatus)lobbyStatus.innerHTML='INTAKE CONCOURSE READY <span>09</span>';
-},undefined,error=>{console.error('Lobby asset failed to load',error);lobbyFallback=true;elevator.position.set(0,6,21.2);elevator.rotation.y=0;terminalPos.set(9.6,0,-23.8);gatePosition.set(0,0,-26.35);lobbyReady=true;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';if(lobbyStatus)lobbyStatus.innerHTML='LOCAL FACILITY FALLBACK <span>READY</span>';notify('3D LOBBY UNAVAILABLE // FALLBACK ENVIRONMENT')});
+let lobbyReady=true,lobbyFallback=true;
+const beginButton=$('#begin') as HTMLButtonElement;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';
+// Keep the locally-built industrial facility. The downloaded office GLB was too costly on tablets.
+elevator.position.set(0,6,21.2);elevator.rotation.y=0;
+terminalPos.set(9.6,0,-23.8);gatePosition.set(0,0,-26.35);
+// Regrade the existing geometry into a low-lit, worn research bunker.
+scene.fog=new THREE.FogExp2('#050807',.036);
+scene.traverse(o=>{
+ if(o instanceof THREE.PointLight){o.intensity*=.24;o.distance*=.78;}
+ if(o instanceof THREE.Mesh){
+  o.castShadow=false;o.receiveShadow=false;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  for(const m of mats){
+   if(m instanceof THREE.MeshStandardMaterial && m!==red && m!==amber){
+    m.color.multiplyScalar(.48);
+    m.roughness=Math.max(m.roughness,.72);
+    if(m.emissiveIntensity>0)m.emissiveIntensity*=.45;
+   }
+  }
+ }
+});
+// Rosebud assets already in the project library: use their textures and ambience without generating anything new.
+const assetTextures=new THREE.TextureLoader();
+assetTextures.load('https://storage.googleapis.com/rosebud_assets_storage/851770a7-8d0c-4f5d-bcdd-d499ba73814a.webp',t=>{
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);t.colorSpace=THREE.SRGBColorSpace;
+ architectural.map=t;architectural.needsUpdate=true;
+});
+assetTextures.load('https://storage.googleapis.com/rosebud_assets_storage/dbad19f4-63ea-426c-a8d7-ddffa7d076ca.webp',t=>{
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.colorSpace=THREE.SRGBColorSpace;
+ polished.map=t;polished.needsUpdate=true;
+});
 let state:State='menu',liftT=0,doors=0,gotCard=false,gateOpen=false,gateT=0,torch=false,battery=100,last=performance.now(),toastT=0,dialogueT=0;
 const held=new Set<string>();
 const flashlight=new THREE.SpotLight(0xe4f0e7,0,30,Math.PI/6,.65,1.2);scene.add(flashlight,flashlight.target);
 const fill=new THREE.PointLight(0xdce9df,0,6,2);scene.add(fill);
 const audio={
- ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100044Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=f4729a8b1a560711044ed2dd59f865967a9923d997122891264c1bef1cfdadab',
- door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fdcc85689b3dc91e42657647b84bab2ffd8b5f75505248aefa48b470458e07d5',
+ ambience:'https://storage.googleapis.com/rosebud_assets_storage/1a384377-4184-485d-a6b5-20545989b714.mp3',
+ door:'https://storage.googleapis.com/rosebud_assets_storage/424a06b1-e761-462f-b9bb-b535c536065e.mp3',
  walk:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/723e684e250440eb.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=056b2504d6e89fb5e65fa5f37158fbc5c3a68a46e5b24b154540d0f170bf3948',
  run:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2c1939509c97fe7403329798cda0102b723c26585af9a8ea839f0b8147e26498'
 };
@@ -290,5 +281,5 @@ function frame(now:number){requestAnimationFrame(frame);const dt=Math.min((now-l
  for(let i=0;i<lamps.length;i++){const l=lamps[i];if(l.userData.blink){const p=Math.sin(t*7+l.userData.phase);const dropout=Math.sin(t*2.3+l.userData.phase*2)>.94?.08:1;l.intensity=l.userData.base*(.7+.3*p)*dropout}}
  if(!bootHidden&&lobbyReady){bootHidden=true;window.setTimeout(()=>boot.classList.add('boot-out'),450)}if(toastT>0){toastT-=dt;if(toastT<=0)hideToast()}if(dialogueT>0){dialogueT-=dt;if(dialogueT<=0)dialogue.classList.add('hidden')}
  renderer.render(scene,camera)}
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min((devicePixelRatio||1)*Math.min(QUALITY_LEVEL/5,1.5),2))});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderScale)});
 requestAnimationFrame(frame);
