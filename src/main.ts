@@ -45,7 +45,7 @@ async function boot(): Promise<void> {
   setBootStage('engine');
 
   // Dynamic import lets this typed boot controller catch module and WebGL initialization errors.
-  await import('./main.js');
+  await import('./gameplay.js');
   setBootStage('scene');
 
   // The gameplay module must have created its renderer before we reveal the menu.
