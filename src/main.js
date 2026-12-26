@@ -15,7 +15,7 @@ root.innerHTML = `
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
-  <section class="panel cinematic-menu" id="startPanel">
+  <section class="panel boot-panel" id="bootPanel"><div class="boot-frame"><div class="boot-brand">BLACKSITE<span> : ECHO</span></div><div class="boot-center"><div class="boot-ring"><i></i></div><div class="boot-label">SECURE FACILITY CONNECTION</div><div class="boot-title">INITIALIZING<br><b>BLACKSITE-09</b></div><div class="boot-track"><i></i></div><div class="boot-foot"><span>LOADING ENVIRONMENT</span><span>PLEASE WAIT</span></div></div><div class="boot-bottom"><span>RESEARCH DIVISION // INTERNAL ACCESS</span><span>BUILD 0.6.0</span></div></div></section>\n  <section class="panel cinematic-menu hidden" id="startPanel">
     <div class="menu-shade"></div>
     <div class="menu-content">
       <div class="menu-topline"><span>BLACKSITE-09 <i>/</i> RESEARCH FACILITY</span><span class="menu-status"><b></b> SIGNAL UNSTABLE</span></div>
@@ -205,130 +205,95 @@ function areaLight(x,y,z,color=0xb9d5c3,intensity=3.0){
   const glow=new THREE.Mesh(new THREE.BoxGeometry(.48,.022,.14),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9})); glow.position.set(x,2.89,z); scene.add(glow);light.userData.glow=glow;
   return light;
 }
-// Main abandoned reception lobby, opening into the original maintenance corridor.
-function lobbyAreaLight(x,y,z,color=0xc8dfce,intensity=4.7){
-  const light=new THREE.PointLight(color,intensity,32,1.25);light.position.set(x,y,z);light.userData.base=intensity;light.userData.phase=Math.random()*Math.PI*2;scene.add(light);lobbyLights.push(light);
-  box(.86,.1,.3,mats.dark,x,3.34,z);
-  const glow=new THREE.Mesh(new THREE.BoxGeometry(.66,.03,.18),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}));glow.position.set(x,3.285,z);scene.add(glow);light.userData.glow=glow;
-  return light;
+// BLACKSITE-09 reception lobby: rebuilt as a deliberate, functioning facility space.
+// Clear central circulation, a staffed check-in counter, waiting area, and a framed corridor threshold.
+box(14,.24,18,mats.floor,0,-.13,0,true);
+box(14,.22,18,mats.dark,0,3.72,0);
+for(const x of [-7.12,7.12])box(.24,3.8,18,mats.wall,x,1.72,0,true);
+box(14,3.8,.24,mats.wall,0,1.72,8.92,true);
+// Rear wall is split around the central corridor entrance.
+box(4.55,3.8,.24,mats.wall,-4.725,1.72,-8.92,true);
+box(4.55,3.8,.24,mats.wall,4.725,1.72,-8.92,true);
+for(const x of [-6.82,6.82])box(.16,.2,17.5,mats.trim,x,3.45,0);
+for(const z of [7,3.5,0,-3.5,-7]){
+  box(13.7,.075,.14,mats.dark,0,3.52,z);
+  for(const x of [-4.6,0,4.6])box(.055,.08,.16,mats.metal,x,3.43,z-.28);
 }
-// Lobby shell: broad reception space with a low ceiling and a dark corridor throat.
-box(14,.22,18,mats.floor,0,-.13,0,true);
-box(14,.22,18,mats.dark,0,3.62,0);
-for(const x of [-7.12,7.12])box(.22,3.75,18,mats.wall,x,1.72,0,true);
-box(14,3.75,.22,mats.wall,0,1.72,8.92,true);
-// Continuous side returns and skirting close the room edges; the player cannot step out of the level.
-box(.28,3.75,18.4,mats.dark,-7.02,1.72,0,true);box(.28,3.75,18.4,mats.dark,7.02,1.72,0,true);
-box(14,.32,.32,mats.dark,0,.16,8.76);
-for(const x of [-6.8,6.8])box(.18,.18,17.6,mats.trim,x,3.38,0);
-for(let z=7;z>=-7;z-=3.5){
-  box(13.8,.08,.12,mats.dark,0,3.48,z);
-  for(const x of [-4.7,0,4.7])box(.055,.08,.16,mats.metal,x,3.42,z-.3);
+// A restrained modular ceiling grid and recessed light troughs.
+const lampGlow=new THREE.MeshBasicMaterial({color:0xd8e5d9});
+for(const [x,z] of [[-4.4,5.5],[0,5.5],[4.4,5.5],[-4.4,.1],[0,.1],[4.4,.1],[-4.4,-5.3],[4.4,-5.3]]){
+  lobbyAreaLight(x,3.3,z,0xc9dfd0,2.15);
+  box(1.5,.045,.34,mats.dark,x,3.29,z);
+  box(1.12,.022,.16,lampGlow,x,3.255,z);
 }
-// Lobby ceiling panels and a few failed fluorescent fixtures.
-const lampGlow=new THREE.MeshBasicMaterial({color:0xd7e4d8});
-for(const [x,z] of [[-4.5,5],[4.5,5],[0,0],[-4.5,-5],[4.5,-5]]){
-  lobbyAreaLight(x,3.3,z,0xc5d8c9,(x===0&&z===0)?2.25:2.8);
-  box(1.35,.035,.28,mats.dark,x,3.28,z);
-  box(1.08,.018,.12,lampGlow,x,3.255,z);
+// Architectural piers give the room scale and create a clear visual rhythm.
+for(const x of [-5.75,5.75])for(const z of [-5.8,0.8,6.3]){
+  box(.48,3.45,.48,mats.dark,x,1.68,z,true);
+  box(.56,.13,.56,mats.trim,x,3.42,z);
+  box(.56,.13,.56,mats.trim,x,.12,z);
 }
-// Reception desk, counter front, worn work surface and abandoned workstation.
-// A proper back-office partition, glazed service window and readable reception signage.
-box(5.2,2.65,.18,mats.dark,-2.15,1.34,-7.9,true);
-box(4.5,1.15,.055,mats.glass,-2.15,2.12,-7.79);
-box(5.35,.12,.3,mats.trim,-2.15,2.82,-7.72);
-box(2.1,.12,.2,mats.warning,-2.15,3.0,-7.72);
-const signPlate=box(2.7,.52,.08,mats.dark,-2.15,3.12,8.73);
-const signText=box(1.8,.08,.025,mats.screen,-2.15,3.14,8.67);
-const deskMap=makeSurfaceTexture('#514b40',null,121);deskMap.repeat.set(2,1);
-const deskMat=new THREE.MeshStandardMaterial({color:0xa0a49b,map:darkMap,roughness:.92});
-const woodMat=new THREE.MeshStandardMaterial({color:0xb2a58c,map:deskMap,roughness:.88});
-box(3.5,.92,.92,deskMat,-2.45,.48,-.65,true);
-box(3.72,.12,1.08,woodMat,-2.45,1.0,-.65,true);
-box(3.48,.08,.08,mats.metal,-2.45,.12,-1.13);
-box(.85,.56,.55,mats.dark,-2.1,1.32,-.56,true);
-const monitor=box(.72,.48,.06,mats.screen,-2.1,1.42,-.26);
-box(.82,.07,.12,mats.dark,-2.1,1.16,-.22);
-box(.65,.035,.42,mats.dark,-3.35,1.1,-.7);
-for(let i=0;i<4;i++)box(.36,.012,.25,new THREE.MeshStandardMaterial({color:0xaaa58d,roughness:1}),-1.55+i*.12,1.07,-.8+i*.035);
-// Keycard is clearly placed on the reception counter.
-const card=box(.24,.035,.16,new THREE.MeshStandardMaterial({color:0xb6c7b7,metalness:.18,roughness:.56}),-2.95,1.095,-.76,true);
+// Reception feature wall and illuminated facility signage, behind the desk.
+box(4.35,2.9,.22,mats.dark,-4.55,1.48,-8.72,true);
+box(3.5,.9,.035,mats.glass,-4.55,2.22,-8.59);
+box(3.7,.09,.12,mats.trim,-4.55,2.75,-8.55);
+box(2.5,.5,.07,mats.dark,-4.55,3.12,-8.53);
+box(1.6,.055,.025,mats.screen,-4.55,3.14,-8.48);
+// Reception counter: one clear, readable silhouette with the contractor card on top.
+const deskMap=makeSurfaceTexture('#4c554d',null,121);deskMap.repeat.set(2,1);
+const deskMat=new THREE.MeshStandardMaterial({color:0xa0a99f,map:darkMap,roughness:.88});
+const woodMat=new THREE.MeshStandardMaterial({color:0xb8b39f,map:deskMap,roughness:.78});
+box(3.5,.98,.96,deskMat,-3.15,.51,-.72,true);
+box(3.72,.14,1.08,woodMat,-3.15,1.07,-.72,true);
+box(3.48,.08,.08,mats.metal,-3.15,.12,-1.22);
+box(.95,.62,.12,mats.dark,-3.15,1.45,-.2,true);
+const monitor=box(.74,.48,.055,mats.screen,-3.15,1.55,-.12);
+box(.82,.07,.14,mats.dark,-3.15,1.28,-.12);
+box(.64,.035,.4,mats.dark,-4.25,1.16,-.78);
+for(let i=0;i<3;i++){
+  const folder=box(.28,.045,.36,new THREE.MeshStandardMaterial({color:[0x687467,0x77735f,0x505f59][i],roughness:.95}),-4.2+i*.31,1.17,-.82);
+  folder.rotation.y=-.12+i*.08;
+}
+const card=box(.24,.035,.16,new THREE.MeshStandardMaterial({color:0xb6c7b7,metalness:.18,roughness:.56}),-2.95,1.15,-.76,true);
 card.rotation.y=.22;card.rotation.z=-.04;
-const cardMark=box(.085,.009,.035,mats.dark,-2.95,1.116,-.76);cardMark.rotation.y=.22;
-// Abandoned lobby seating and side tables.
-const upholstery=new THREE.MeshStandardMaterial({color:0x414b45,roughness:.98});
-const upholsteryLight=new THREE.MeshStandardMaterial({color:0x59645b,roughness:.97});
-for(const x of [-5.1,4.9]){
-  softBox(1.95,.22,.84,mats.dark,x,.48,2.5,.09);
-  softBox(1.62,.2,.68,upholstery,x,.65,2.48,.09);
-  softBox(1.82,.62,.2,upholsteryLight,x,.96,2.83,.09);
-  for(const dx of [-.83,.83]){
-    softBox(.22,.66,.78,upholstery,x+dx,.77,2.5,.09);
-    for(const dz of [2.2,2.8])softBox(.065,.36,.065,mats.metal,x+dx*.8,.2,dz,.025);
-  }
-  softBox(.76,.12,.52,upholsteryLight,x-.42,.78,2.43,.07);
-  softBox(.76,.12,.52,upholsteryLight,x+.42,.78,2.43,.07);
+const cardMark=box(.085,.009,.035,mats.dark,-2.95,1.171,-.76);cardMark.rotation.y=.22;
+// Queue guidance: low, clean stanchions frame the approach without blocking the walking lane.
+const postMat=new THREE.MeshStandardMaterial({color:0x59635d,metalness:.72,roughness:.38});
+for(const x of [-5.45,-4.35])for(const z of [1.45,-.25]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.88,12),postMat);post.position.set(x,.46,z);scene.add(post);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.07,16),postMat);base.position.set(x,.035,z);scene.add(base);
 }
-box(.9,.42,.7,mats.dark,4.9,.22,-2.8,true);
-box(.98,.08,.76,mats.metal,4.9,.46,-2.8);
-box(.55,.65,.08,mats.dark,4.9,.82,-3.12);
-box(.42,.34,.025,mats.screen,4.9,.86,-3.065);
-// Filing cabinets, notice board, wall signage and scattered office clutter.
-// Desk details: drawer seams, handles, a desk lamp, folders and a chair with a proper back.
-for(let i=0;i<3;i++){box(.82,.018,.018,mats.metal,-3.65,.38+i*.23,-1.12);box(.12,.06,.025,mats.trim,-3.65,.38+i*.23,-1.14);}
-const deskLamp= new THREE.Group();deskLamp.position.set(-1.25,1.08,-.62);scene.add(deskLamp);
-const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.035,16),mats.metal);deskLamp.add(lampBase);
-const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.34,10),mats.metal);lampStem.position.y=.18;deskLamp.add(lampStem);
-const lampShade=new THREE.Mesh(new THREE.ConeGeometry(.17,.2,16,1,true),new THREE.MeshStandardMaterial({color:0x9a9b83,side:THREE.DoubleSide,roughness:.7}));lampShade.position.set(0,.39,0);deskLamp.add(lampShade);
-const deskLampLight=new THREE.PointLight(0xe3c99a,.42,4);deskLampLight.position.set(0,.28,0);deskLamp.add(deskLampLight);
-for(let i=0;i<3;i++){const folder=box(.28,.045,.38,new THREE.MeshStandardMaterial({color:[0x666f62,0x77715c,0x505d58][i],roughness:.95}),-3.45+i*.3,1.12,-.8);folder.rotation.y=-.12+i*.08;}
-// A clearly recognizable reception sign and framed office directory.
-box(2.6,.68,.08,mats.dark,4.9,2.45,8.75);box(1.85,.045,.025,mats.screen,4.9,2.55,8.69);box(1.2,.025,.025,mats.trim,4.9,2.34,8.69);
-
-for(const x of [-6.25,6.22]){
-  for(let i=0;i<3;i++){
-    box(.58,1.35,.82,mats.dark,x,.68,-4.5+i*1.2,true);
-    for(let y of [.28,.68,1.08])box(.38,.035,.025,mats.trim,x,y,-4.075+i*1.2);
-  }
+for(const z of [.6,-1.05]){
+  const rail=box(.035,.035,1.5,postMat,-4.9,.83,z);rail.rotation.y=0;
 }
-box(2.1,1.05,.08,mats.dark,0,2.25,8.77);
-for(let i=0;i<3;i++)box(.48,.62,.018,woodMat,-.62+i*.62,2.25,8.715);
-box(1.6,.55,.06,mats.dark,-5.85,2.35,-.8);
-for(let i=0;i<4;i++)box(.23,.32,.012,woodMat,-6.35+i*.33,2.35,-.76);
-// Loose decorative debris removed: the lobby floor stays clear and readable.
-// Additional architectural detail: wall sconces, floor joints, acoustic ceiling panels and an office entry frame.
-const sconceGlow = new THREE.MeshStandardMaterial({color:0xb8d8c1,emissive:0x6b9d7a,emissiveIntensity:1.1,roughness:.4});
-for(const side of [-1,1]){
-  for(const z of [6.2,1.8,-3.2,-6.4]){
-    box(.12,.62,.48,mats.dark,side*6.96,2.05,z);
-    box(.035,.38,.25,sconceGlow,side*6.88,2.05,z);
-  }
+// Waiting area on the right: two clean upholstered benches and a low information table.
+const upholstery=new THREE.MeshStandardMaterial({color:0x45544c,roughness:.96});
+const upholsteryLight=new THREE.MeshStandardMaterial({color:0x637267,roughness:.94});
+for(const z of [2.4,-2.1]){
+  softBox(2.2,.18,.72,mats.dark,4.55,.42,z,.07);
+  softBox(2.02,.22,.64,upholstery,4.55,.61,z,.08);
+  softBox(2.02,.62,.16,upholsteryLight,4.55,.99,z-.27,.07);
+  for(const x of [3.65,5.45])box(.09,.42,.09,postMat,x,.2,z,true);
 }
-for(const x of [-5.35,-3.15])box(.12,2.35,.16,mats.trim,x,1.18,-7.45);
-box(1.12,.12,.16,mats.trim,-4.25,2.34,-7.45);
-const officeGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.95,1.95),new THREE.MeshPhysicalMaterial({color:0x66817b,metalness:.12,roughness:.18,transmission:.28,transparent:true,opacity:.42,side:THREE.DoubleSide}));
-officeGlass.position.set(-4.25,1.2,-7.42);scene.add(officeGlass);
-for(const z of [-6.8,-5.8,-4.8])box(1.25,.035,.045,mats.trim,4.9,1.35,z);
+box(1.05,.42,.72,mats.dark,4.55,.23,.05,true);
+box(1.12,.07,.78,mats.metal,4.55,.47,.05);
+box(.56,.52,.06,mats.dark,4.55,.76,-.31);
+box(.43,.28,.025,mats.screen,4.55,.79,-.275);
+// Wall-mounted directory and safety information, kept away from the central route.
+box(2.25,1.05,.1,mats.dark,6.83,2.15,-5.3);
+for(let i=0;i<3;i++){
+  box(1.55,.035,.025,mats.trim,6.77,2.48-i*.29,-5.235);
+  box(.08,.08,.025,mats.warning,6.05,2.48-i*.29,-5.23);
+}
+box(1.7,.58,.08,mats.dark,-6.83,2.35,1.0);
+for(let i=0;i<4;i++)box(.2,.3,.02,woodMat,-7.0+i*.36,2.35,.945);
+// Wall sconces and floor inlay: visual structure without loose junk or clutter.
+const sconceGlow=new THREE.MeshStandardMaterial({color:0xb8d8c1,emissive:0x527d60,emissiveIntensity:.8,roughness:.4});
+for(const side of [-1,1])for(const z of [6.2,1.8,-3.2,-6.4]){
+  box(.12,.62,.48,mats.dark,side*6.96,2.05,z);
+  box(.035,.38,.25,sconceGlow,side*6.88,2.05,z);
+}
 for(let z=8;z>=-8;z-=2)box(13.6,.008,.012,mats.metal,0,-.008,z);
 for(const x of [-5.8,-3.8,-1.8,.2,2.2,4.2,6.2])box(.012,.008,16,mats.metal,x,-.006,0);
-
-// Reception office equipment: swivel chair, printer, desktop phone, dead plant and filing details.
-const chairMetal=new THREE.MeshStandardMaterial({color:0x343d3b,metalness:.58,roughness:.48});
-const chairFabric=new THREE.MeshStandardMaterial({color:0x343e3a,roughness:.98});
-const officeChair=new THREE.Group();officeChair.position.set(-.15,0,1.0);scene.add(officeChair);
-const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.52,12),chairMetal);chairStem.position.y=.3;officeChair.add(chairStem);
-const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.055,5),chairMetal);chairBase.position.y=.08;officeChair.add(chairBase);
-for(let i=0;i<5;i++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.38,.035,.055),chairMetal);spoke.position.set(Math.cos(i*Math.PI*2/5)*.18,.075,Math.sin(i*Math.PI*2/5)*.18);spoke.rotation.y=i*Math.PI*2/5;officeChair.add(spoke);}
-const chairSeat=new THREE.Mesh(new RoundedBoxGeometry(.62,.16,.58,4,.08),chairFabric);chairSeat.position.y=.62;officeChair.add(chairSeat);
-const chairBack=new THREE.Mesh(new RoundedBoxGeometry(.58,.78,.14,4,.07),chairFabric);chairBack.position.set(0,1.03,-.22);chairBack.rotation.x=-.1;officeChair.add(chairBack);
-const printer= new THREE.Group();printer.position.set(4.75,.52,-1.45);scene.add(printer);
-const printerBody=new THREE.Mesh(new RoundedBoxGeometry(.72,.48,.62,3,.055),mats.dark);printerBody.position.y=.25;printer.add(printerBody);
-const printerTop=new THREE.Mesh(new RoundedBoxGeometry(.66,.055,.55,3,.025),mats.metal);printerTop.position.set(0,.51,-.015);printer.add(printerTop);
-const printerSlot=new THREE.Mesh(new THREE.BoxGeometry(.42,.025,.018),new THREE.MeshBasicMaterial({color:0x080d0c}));printerSlot.position.set(0,.34,.315);printer.add(printerSlot);
-const phone= new THREE.Group();phone.position.set(-3.55,1.08,-.72);scene.add(phone);
-const phoneBase=new THREE.Mesh(new RoundedBoxGeometry(.34,.08,.24,3,.035),chairMetal);phone.add(phoneBase);
-const phoneHandset=new THREE.Mesh(new RoundedBoxGeometry(.3,.055,.075,3,.025),mats.dark);phoneHandset.position.set(0,.09,-.01);phoneHandset.rotation.z=.06;phone.add(phoneHandset);
-for(let row=0;row<3;row++)for(let col=0;col<3;col++){const key=new THREE.Mesh(new THREE.BoxGeometry(.035,.012,.025),mats.trim);key.position.set(-.08+col*.08,.05,.055+row*.045);phone.add(key);}
 // Corridor retains the existing route and gameplay beats beyond the lobby.
 box(4,.18,36,mats.floor,0,-.1,-25,true);
 box(4,.18,36,mats.dark,0,3.18,-25);
@@ -382,18 +347,18 @@ let hasCard=false,powerOn=false,doorOpen=false,ending=false;
 const clock=new THREE.Clock();
 // Collision volumes match the visible architecture and furniture. The player can no longer ghost through props.
 const collisionRects=[
-  {x:0,z:8.92,hx:7.1,hz:.16},                 // lobby rear wall
+  {x:0,z:8.92,hx:7.1,hz:.18},
   {x:-7.02,z:0,hx:.16,hz:9.2},{x:7.02,z:0,hx:.16,hz:9.2},
-  {x:-2.08,z:-25,hx:.15,hz:17.8},{x:2.08,z:-25,hx:.15,hz:17.8}, // corridor walls
-  {x:-2.15,z:-7.9,hx:2.62,hz:.13},            // reception partition
-  {x:-2.45,z:-.65,hx:1.92,hz:.59},            // reception desk
-  {x:-5.1,z:2.5,hx:1.03,hz:.48},{x:4.9,z:2.5,hx:1.03,hz:.48}, // lobby benches
-  {x:4.9,z:-2.8,hx:.53,hz:.43},               // side table
-  {x:-.15,z:1,hx:.4,hz:.4},                    // office chair
-  {x:4.75,z:-1.45,hx:.42,hz:.4},              // printer stand
-  {x:1.62,z:-13.4,hx:.48,hz:.34},             // power console
-  {x:0,z:-40.5,hx:1.05,hz:.16}                // security door
+  {x:-4.725,z:-8.92,hx:2.28,hz:.16},{x:4.725,z:-8.92,hx:2.28,hz:.16},
+  {x:-2.08,z:-25,hx:.15,hz:17.8},{x:2.08,z:-25,hx:.15,hz:17.8},
+  {x:-3.15,z:-.72,hx:1.9,hz:.62},
+  {x:4.55,z:2.4,hx:1.14,hz:.48},{x:4.55,z:-2.1,hx:1.14,hz:.48},
+  {x:4.55,z:.05,hx:.62,hz:.46},
+  {x:1.62,z:-13.4,hx:.48,hz:.34},
+  {x:0,z:-40.5,hx:1.05,hz:.16}
 ];
+for(const x of [-5.75,5.75])for(const z of [-5.8,.8,6.3])collisionRects.push({x,z,hx:.28,hz:.28});
+for(const x of [-5.45,-4.35])for(const z of [1.45,-.25])collisionRects.push({x,z,hx:.12,hz:.12});
 for(const x of [-6.25,6.22])for(let i=0;i<3;i++)collisionRects.push({x,z:-4.5+i*1.2,hx:.34,hz:.43});
 function collidesAt(x,z){
   const r=.32;
@@ -489,7 +454,7 @@ function atmosphere(dt){
   for(const light of lobbyLights){
     const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
     const outage=Math.sin(t*1.17+light.userData.phase*3.1)>.91;
-    const dip=outage?0.012:wave>.72?.045:wave<-.82?.16:.72;
+    const dip=outage?0.42:wave>.72?.88:wave<-.82?.78:.96;
     const shimmer=1+Math.sin(t*23+light.userData.phase)*.11;
     light.intensity=light.userData.base*dip*shimmer;
     if(light.userData.glow){light.userData.glow.material.opacity=outage?.015:.08+.45*dip;}
