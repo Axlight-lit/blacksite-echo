@@ -171,3 +171,53 @@ body.game-active #hud{opacity:1}
 
 /* The ID selector above must not override the hidden state used by the game. */
 #pausePanel.hidden{display:none!important}
+
+
+/* 0.6 visual pass: diegetic boot sequence and full-screen pause interface. */
+.boot-panel{z-index:8;display:flex;align-items:stretch;justify-content:center;padding:clamp(18px,4vw,58px);background:radial-gradient(ellipse at 50% 42%,#1b2a22 0%,#0b1410 43%,#030706 100%);transition:opacity .65s ease,visibility .65s ease}
+.boot-panel.hidden{display:none!important}
+.boot-frame{position:relative;width:100%;max-width:1440px;min-height:100%;border:1px solid #9bb69b2b;padding:clamp(20px,4vw,54px);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.boot-frame:before{content:"09";position:absolute;right:4vw;top:50%;transform:translateY(-50%);font:900 clamp(220px,39vw,540px)/.8 'Barlow Condensed',sans-serif;color:#dce9db08;letter-spacing:-.06em;pointer-events:none}
+.boot-frame:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,#d9e9dc05 6px);pointer-events:none}
+.boot-brand{font:800 19px 'Barlow Condensed',sans-serif;letter-spacing:4px;color:#e6eee4}
+.boot-brand span{color:#9fbea4}
+.boot-center{position:relative;z-index:1;width:min(430px,100%);margin:auto}
+.boot-ring{width:58px;height:58px;border:1px solid #9eb9a044;border-top-color:#d5e4d1;border-radius:50%;margin-bottom:34px;animation:bootSpin 1.7s linear infinite;display:grid;place-items:center}
+.boot-ring i{width:6px;height:6px;border-radius:50%;background:#c3d8c1;box-shadow:0 0 14px #c3d8c1}
+.boot-label{font-size:8px;letter-spacing:2.7px;color:#9eb49f;margin-bottom:16px}
+.boot-title{font:800 clamp(48px,8vw,82px)/.83 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#eef3eb}
+.boot-title b{font-weight:800;color:#9fb9a1}
+.boot-track{height:2px;background:#b7cdb522;margin-top:38px;overflow:hidden}
+.boot-track i{display:block;height:100%;width:100%;background:#c4d8c0;transform-origin:left;animation:bootLoad 1s cubic-bezier(.6,.05,.3,1) both;box-shadow:0 0 12px #b8d3b7}
+.boot-foot,.boot-bottom{display:flex;justify-content:space-between;gap:16px;color:#7f9684;font-size:7px;letter-spacing:1.6px}
+.boot-bottom{position:relative;z-index:1;border-top:1px solid #b7cdb522;padding-top:16px}
+@keyframes bootSpin{to{transform:rotate(360deg)}}
+@keyframes bootLoad{from{transform:scaleX(.02)}to{transform:scaleX(1)}}
+/* Pause is a facility-wide overlay, not a floating dialogue box. */
+#pausePanel{display:flex;align-items:stretch;justify-content:stretch;padding:clamp(16px,3.2vw,46px);background:linear-gradient(115deg,rgba(1,5,4,.94),rgba(5,13,9,.88)),repeating-linear-gradient(0deg,transparent 0 5px,#dce9dc05 6px);backdrop-filter:blur(10px)}
+#pausePanel:before{content:"";position:absolute;inset:clamp(16px,3.2vw,46px);border:1px solid #b8d0b52b;pointer-events:none}
+#pausePanel:after{content:"09";position:absolute;right:8vw;top:50%;transform:translateY(-50%);font:900 clamp(220px,40vw,560px)/.8 'Barlow Condensed',sans-serif;color:#dce9db08;pointer-events:none}
+#pausePanel .panel-card{z-index:1;width:100%;max-width:1440px;min-height:100%;margin:auto;padding:clamp(22px,5vw,70px);display:flex;flex-direction:column;justify-content:space-between;background:transparent;border:0;box-shadow:none}
+#pausePanel .pause-top,#pausePanel .pause-bottom{display:flex;align-items:center;justify-content:space-between;gap:18px;color:#8fa293;font:500 8px 'IBM Plex Mono',monospace;letter-spacing:2px}
+#pausePanel .pause-top{padding-bottom:18px;border-bottom:1px solid #b7cdb52b}
+#pausePanel .pause-live{color:#a8b9a8}
+#pausePanel .pause-live i{display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:50%;background:#b3c6a9;box-shadow:0 0 10px #b3c6a9}
+#pausePanel .pause-main{width:min(660px,100%);padding:clamp(40px,9vh,110px) 0;position:relative}
+#pausePanel .pause-kicker{font:500 8px 'IBM Plex Mono',monospace;letter-spacing:3px;color:#9bb39d}
+#pausePanel h1{margin:22px 0 16px;font:900 clamp(82px,14vw,170px)/.76 'Barlow Condensed',sans-serif;letter-spacing:-.025em;color:#eef2e9}
+#pausePanel h1 em{font-style:normal;color:#9db59f}
+#pausePanel .intro{max-width:430px;margin:28px 0 36px;color:#b7c6b7;font:400 10px/2 'IBM Plex Mono',monospace}
+#pausePanel .primary{display:flex;align-items:center;justify-content:space-between;gap:50px;min-width:260px;padding:17px 20px;background:#dce5d9;color:#111a13;border:0;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:1.8px;transition:background .2s,transform .2s}
+#pausePanel .primary b{font-size:17px;font-weight:400}
+#pausePanel .primary:hover{background:#f1f4eb;transform:translateY(-2px)}
+#pausePanel .pause-bottom{padding-top:18px;border-top:1px solid #b7cdb52b;color:#77897b;font-size:7px}
+#pausePanel .pause-bottom b{color:#e1e9df;font-weight:600}
+@media(max-width:640px){
+ .boot-panel{padding:10px}.boot-frame{padding:20px}.boot-foot,.boot-bottom{font-size:6px;letter-spacing:.8px}
+ #pausePanel{padding:10px}#pausePanel:before{inset:10px}#pausePanel .panel-card{padding:22px}
+ #pausePanel .pause-top,#pausePanel .pause-bottom{font-size:6px;letter-spacing:.8px}
+ #pausePanel .pause-bottom{align-items:flex-start;flex-direction:column;gap:8px}
+ #pausePanel .pause-main{padding:34px 0}
+ #pausePanel h1{font-size:clamp(76px,19vw,112px)}
+}
+#pausePanel.hidden{display:none!important}
