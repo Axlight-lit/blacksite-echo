@@ -1,8 +1,12 @@
-name: Rebuild branch validation
+name: BLACKSITE validation
 on:
   push:
     branches:
       - rebuild/blacksite-echo-vertical-slice
+      - fix/**
+  pull_request:
+    branches:
+      - main
 permissions:
   contents: read
 jobs:
