@@ -76,7 +76,9 @@ function createRoom():void {
   box(world,'ceiling',0,7.25,0,27,.45,34,mats.concrete,false,true);
   box(world,'west wall',-13.35,3.5,0,.7,7,34,mats.wall,false,true);
   box(world,'east wall',13.35,3.5,0,.7,7,34,mats.wall,false,true);
-  box(world,'north wall west',-9.65,3.5,-16.8,7.7,7,.7,mats.wall,false,true);\n  box(world,'north wall east',9.65,3.5,-16.8,7.7,7,.7,mats.wall,false,true);\n  box(world,'north wall lintel',0,6.55,-16.8,8.6,.9,.7,mats.wall,false,true);
+  box(world,'north wall west',-9.65,3.5,-16.8,7.7,7,.7,mats.wall,false,true);
+  box(world,'north wall east',9.65,3.5,-16.8,7.7,7,.7,mats.wall,false,true);
+  box(world,'north wall lintel',0,6.55,-16.8,8.6,.9,.7,mats.wall,false,true);
   box(world,'south wall',0,3.5,16.8,27,7,.7,mats.wall,false,true);
   // Deep architectural reveals and continuous wall cladding.
   for (const side of [-1,1]) {
@@ -185,7 +187,8 @@ const rightLeaf=gate.children[5] as THREE.Group;
 const player={position:new THREE.Vector3(0,1.72,10.5),yaw:0,pitch:0,speed:4.1,stamina:100};
 camera.position.copy(player.position);
 const keys=new Set<string>();
-let state:GameState='menu',hasCard=false,doorOpen=false,doorProgress=0,torch=false,battery=100,lastTime=performance.now(),toastTimer=0;\nlet audioContext:AudioContext|null=null;
+let state:GameState='menu',hasCard=false,doorOpen=false,doorProgress=0,torch=false,battery=100,lastTime=performance.now(),toastTimer=0;
+let audioContext:AudioContext|null=null;
 const flashlight=new THREE.SpotLight(0xe1eddf,0,24,Math.PI/7.5,.48,1.35);
 flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight,flashlight.target);
 const flashlightFill=new THREE.PointLight(0xc8dfd0,0,3.8);camera.add(flashlightFill);flashlightFill.position.set(0,-.1,-.2);
