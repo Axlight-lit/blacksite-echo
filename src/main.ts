@@ -215,12 +215,21 @@ let audioContext:AudioContext|null=null,noiseBuffer:AudioBuffer|null=null,stepCl
 function initGameAudio(){if(!audioContext){audioContext=new AudioContext();noiseBuffer=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.12),audioContext.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.7)}if(audioContext.state==='suspended')void audioContext.resume()}
 function playFootstep(running:boolean){if(!audioContext||!noiseBuffer)return;const now=audioContext.currentTime;const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(running?92:76,now);osc.frequency.exponentialRampToValueAtTime(38,now+.11);body.gain.setValueAtTime(.0001,now);body.gain.exponentialRampToValueAtTime(running?.22:.15,now+.008);body.gain.exponentialRampToValueAtTime(.0001,now+.14);osc.connect(body).connect(audioContext.destination);osc.start(now);osc.stop(now+.15);const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),grit=audioContext.createGain();src.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=running?1100:720;grit.gain.setValueAtTime(.0001,now);grit.gain.exponentialRampToValueAtTime(running?.09:.055,now+.006);grit.gain.exponentialRampToValueAtTime(.0001,now+.1);src.connect(filter).connect(grit).connect(audioContext.destination);src.start(now);src.stop(now+.12)}
 function stopSteps(){stepClock=0}
-function say(text:string){line.textContent=text;dialogue.classList.remove('hidden');dialogueT=6}
+function dialogueReadTime(text:string){return Math.max(4.5,text.trim().split(/\\s+/).filter(Boolean).length/2.25+2.2)}
+let voiceActive=false,pendingDialogue:string|null=null;
+function say(text:string){
+ if(voiceActive){pendingDialogue=text;return}
+ line.textContent=text;dialogue.classList.remove('hidden');dialogueT=dialogueReadTime(text)
+}
 function hideToast(){toast.classList.remove('show')}
 function notify(text:string){toast.textContent=text;toast.classList.add('show');toastT=2.6}
 function setState(s:State){state=s;menu.classList.toggle('hidden',s!=='menu');pause.classList.toggle('hidden',s!=='paused');complete.classList.toggle('hidden',s!=='complete')}
 const ethanVoice=new Audio('https://heygen-resources-prod.s3.amazonaws.com/text_to_speech/5788fc5504124de0bc3d547601a6be7a/99b8fc8814ac42c48b2b25784ca37070/id%3D16cc7eb81fd44bcea33b300ac1c9f62e.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T104819Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=b6953da8d21585964451807e4ea96f383055cfbe78171607d9d402e7475d4ba8');ethanVoice.volume=.95;
-function begin(){initGameAudio();setState('descent');sound('ambience',.25,true);const intro='Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.';line.textContent=intro;dialogue.classList.remove('hidden');dialogueT=9;ethanVoice.currentTime=0;void ethanVoice.play().catch(()=>notify('DIALOGUE AUDIO UNAVAILABLE // SUBTITLES ENABLED'));objective.textContent='Descending to the Atrium 09 intake concourse.'}
+ethanVoice.preload='auto';
+ethanVoice.addEventListener('ended',()=>{voiceActive=false;dialogueT=1.25;if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),1300)}});
+ethanVoice.addEventListener('error',()=>{voiceActive=false;dialogueT=dialogueReadTime(line.textContent||'');notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE');if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),dialogueT*1000+300)}});
+
+function begin(){initGameAudio();setState('descent');sound('ambience',.25,true);const intro='Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.';pendingDialogue=null;line.textContent=intro;dialogue.classList.remove('hidden');dialogueT=0;ethanVoice.currentTime=0;voiceActive=true;void ethanVoice.play().catch(()=>{voiceActive=false;dialogueT=dialogueReadTime(intro);notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE')});objective.textContent='Descending to the Atrium 09 intake concourse.'}
 function resume(){setState('playing');try{renderer.domElement.requestPointerLock?.()}catch{}}
 renderer.domElement.addEventListener('click',()=>{if(state==='playing')try{renderer.domElement.requestPointerLock?.()}catch{}});
 $('#begin').addEventListener('click',begin);$('#resume').addEventListener('click',resume);
