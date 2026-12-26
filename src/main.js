@@ -456,7 +456,7 @@ function move(dt){
   velocityX=THREE.MathUtils.damp(velocityX,dir.x*speed,9,dt);
   velocityZ=THREE.MathUtils.damp(velocityZ,dir.z*speed,9,dt);
   let nz=THREE.MathUtils.clamp(camera.position.z+velocityZ*dt,-41.3,8.1);
-  const lobbyWidth=1.68+(6.35-1.68)*(1-THREE.MathUtils.smoothstep(nz,-10.5,-8.5));
+  const lobbyWidth=1.68+(6.35-1.68)*THREE.MathUtils.smoothstep(nz,-10.5,-8.5);
   let nx=THREE.MathUtils.clamp(camera.position.x+velocityX*dt,-lobbyWidth,lobbyWidth);
   if(!doorOpen&&nz<-39.05)nz=camera.position.z;
   // Resolve each axis separately so the player slides along walls instead of sticking or clipping through.
