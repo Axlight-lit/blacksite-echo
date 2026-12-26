@@ -227,8 +227,6 @@ body.game-active #hud{opacity:1}
 .boot-panel.boot-exit{opacity:0;transform:scale(1.018);visibility:hidden;pointer-events:none}
 .boot-title{min-height:2.05em}
 .boot-track i{animation:none;width:18%;transition:width .45s ease}
-.boot-panel:has(.boot-label) .boot-track i{width:42%}
-.boot-panel:has(.boot-title b) .boot-track i{width:76%}
 .boot-panel .boot-ring{position:relative}
 .boot-panel .boot-ring:after{content:"";position:absolute;inset:-7px;border:1px solid #a9c5ad16;border-radius:50%;animation:bootPulse 2.4s ease-in-out infinite}
 @keyframes bootPulse{0%,100%{transform:scale(.94);opacity:.3}50%{transform:scale(1.12);opacity:.9}}
