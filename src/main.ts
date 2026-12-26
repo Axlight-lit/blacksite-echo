@@ -4,7 +4,7 @@ import './style.css';
 type State = 'menu'|'descent'|'playing'|'paused'|'complete';
 const root=document.querySelector<HTMLDivElement>('#game');
 if(!root) throw new Error('Missing game root');
-root.innerHTML=<canvas id="world"></canvas><section id="boot" class="boot"><div class="boot-mark">BLACKSITE <i>:</i> ECHO <span>/ 09</span></div><div class="boot-center"><small>ATRIUM 09 / CONTRACTOR INTAKE</small><h2>ESTABLISHING<br><em>SECURE CONNECTION</em></h2><div class="boot-track"><i></i></div><div class="boot-status">VERIFYING FACILITY ACCESS <span>09</span></div></div><div class="boot-foot"><span>CONTRACTOR ID // ETHAN COLE</span><span>ENCRYPTED SESSION</span></div></section><div class="grain"></div><div class="vignette"></div>
+root.innerHTML=`<canvas id="world"></canvas><section id="boot" class="boot"><div class="boot-mark">BLACKSITE <i>:</i> ECHO <span>/ 09</span></div><div class="boot-center"><small>ATRIUM 09 / CONTRACTOR INTAKE</small><h2>ESTABLISHING<br><em>SECURE CONNECTION</em></h2><div class="boot-track"><i></i></div><div class="boot-status">VERIFYING FACILITY ACCESS <span>09</span></div></div><div class="boot-foot"><span>CONTRACTOR ID // ETHAN COLE</span><span>ENCRYPTED SESSION</span></div></section><div class="grain"></div><div class="vignette"></div>
 <header class="hud"><b>BLACKSITE <i>:</i> ECHO</b><span>ATRIUM 09 / INTAKE CONCOURSE</span></header>
 <section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Awaiting arrival at Atrium 09.</p></section>
 <div id="crosshair"></div><div id="prompt"></div>
@@ -15,7 +15,7 @@ root.innerHTML=<canvas id="world"></canvas><section id="boot" class="boot"><div 
 <div class="menu-bottom"><span>CONTRACTOR: ETHAN COLE</span><span>INTAKE CONCOURSE / BLACKSITE-09</span><span>BUILD 03.0 / ATRIUM REDESIGN</span></div></section>
 <section id="pause" class="screen pause hidden"><div class="pause-panel"><small>BLACKSITE-09 // SESSION SUSPENDED</small><h2>CONTRACT<br><em>ON HOLD</em></h2><p>The facility is still listening.</p><button id="resume">RESUME CONTRACT <b>↗</b></button><span>PRESS &#96; TO RETURN</span></div></section>
 <section id="complete" class="screen pause hidden"><div class="pause-panel"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED</em></h2><p>The access route beyond the Atrium is not on your maintenance map.</p><button id="continue">CONTINUE <b>↗</b></button></div></section>
-<div id="toast"></div><div id="dialogue" class="dialogue hidden"><small>ETHAN COLE</small><p id="line"></p></div>
+<div id="toast"></div><div id="dialogue" class="dialogue hidden"><small>ETHAN COLE</small><p id="line"></p></div>`;
 const $=<T extends HTMLElement>(s:string)=>{const e=root!.querySelector<T>(s);if(!e)throw Error('UI '+s);return e};
 const boot=$('#boot');let bootHidden=false;const menu=$('#menu'),pause=$('#pause'),complete=$('#complete'),objective=$('#objective'),prompt=$('#prompt'),toast=$('#toast'),dialogue=$('#dialogue'),line=$('#line');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#080d0d');scene.fog=new THREE.FogExp2('#101614',.021);
