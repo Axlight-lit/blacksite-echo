@@ -126,14 +126,15 @@ class AudioDirector{
 }
 const audio=new AudioDirector();
 let mode:Mode='title',previousScreen:Mode='title',hasCard=false,doorTarget=0,doorAmount=0,liftAmount=0,torchOn=false,battery=100,sensitivity=1,subtitlesOn=true,reducedMotion=false;
+function updateMouseHint(){const show=mode==='playing'&&!controls.isLocked;mouseHint.classList.toggle('visible',show);mouseHint.classList.toggle('hidden',!show);}
 const held=new Set<string>(),raycaster=new THREE.Raycaster(),center=new THREE.Vector2();
 let activeTarget:THREE.Object3D|null=null,stepClock=0,elapsed=0,noticeTimer=0,subtitleTimer=0,fpsTime=0,fpsFrames=0,lowFps=0;
 const player={x:0,z:1.15,velocity:new THREE.Vector3(),bob:0};
 function showNotice(t:string){notice.textContent=t;notice.classList.add('visible');noticeTimer=2.3;}
 function showSubtitle(t:string,d=4.5){if(!subtitlesOn)return;subtitle.textContent=t;subtitle.classList.add('visible');subtitleTimer=d;}
-function setMode(next:Mode){mode=next;title.classList.toggle('hidden',next!=='title');pause.classList.toggle('hidden',next!=='paused');options.classList.toggle('hidden',next!=='options');credits.classList.toggle('hidden',next!=='credits');ending.classList.toggle('hidden',next!=='ending');hud.classList.toggle('hidden',!['descent','playing'].includes(next));
+function setMode(next:Mode){mode=next;if(next!=='playing'&&next!=='descent')held.clear();title.classList.toggle('hidden',next!=='title');pause.classList.toggle('hidden',next!=='paused');options.classList.toggle('hidden',next!=='options');credits.classList.toggle('hidden',next!=='credits');ending.classList.toggle('hidden',next!=='ending');hud.classList.toggle('hidden',!['descent','playing'].includes(next));
   if(['paused','title','options','credits','ending'].includes(next)&&controls.isLocked)controls.unlock();
-  if(['paused','options','credits'].includes(next))audio.pause();if(next==='playing'){audio.resume();mouseHint.classList.toggle('hidden',controls.isLocked);}}
+  if(['paused','options','credits'].includes(next))audio.pause();if(next==='playing'){audio.resume();updateMouseHint();}else updateMouseHint();}
 function begin(){audio.unlock();audio.ui();audio.elevator();elevator.position.y=5;revealEcho=false;if(echoProp)echoProp.visible=false;hasCard=false;doorTarget=0;doorAmount=0;liftAmount=0;torchOn=false;battery=100;player.x=0;player.z=1.15;player.velocity.set(0,0,0);cardGroup.visible=true;setObjective('Wait for the elevator to finish its descent.');setMode('descent');controls.lock();showSubtitle('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.',8);audio.voice('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.');}
 function setObjective(t:string){objective.textContent=t;}
 $('#new-game').addEventListener('click',begin);
@@ -152,7 +153,7 @@ $('#quality').addEventListener('change',e=>{quality=(e.target as HTMLSelectEleme
 $('#subtitles').addEventListener('change',e=>{subtitlesOn=(e.target as HTMLInputElement).checked;if(!subtitlesOn)subtitle.classList.remove('visible');});
 $('#reduced-motion').addEventListener('change',e=>{reducedMotion=(e.target as HTMLInputElement).checked;});
 
-function blocked(x:number,z:number){if(x< -10.9||x>10.9||z>2.1||z< -51)return true;if(z< -33.1&&Math.abs(x)<3.75&&doorAmount<.94)return true;if(z< -34.6&&Math.abs(x)>3.75)return true;return false;}
+function blocked(x:number,z:number){if(x< -10.9||x>10.9||z>2.1||z< -51)return true;const solids=[{x:0,z:2.35,rx:2.55,rz:.16},{x:-2.48,z:-.2,rx:.16,rz:2.45},{x:2.48,z:-.2,rx:.16,rz:2.45},{x:-5,z:-13,rx:3.25,rz:1.05},{x:9.55,z:-10,rx:1.5,rz:.58},{x:9.5,z:-20,rx:.55,rz:.6},{x:4.9,z:-15.2,rx:.48,rz:.34}];for(const b of solids)if(Math.abs(x-b.x)<b.rx+.32&&Math.abs(z-b.z)<b.rz+.32)return true;if(z< -33.1&&Math.abs(x)<3.75&&doorAmount<.94)return true;if(z< -34.6&&Math.abs(x)>3.75)return true;return false;}
 function interact(){if(!activeTarget){audio.denied();showNotice('NO INTERACTION AVAILABLE');return;}const action=activeTarget.userData.action;
   if(action==='card'){hasCard=true;cardGroup.visible=false;audio.pickup();setObjective('Use the maintenance credential at the security bulkhead.');showNotice('MAINTENANCE CREDENTIAL ACQUIRED');showSubtitle('At least the paperwork is where they said it would be.');}
   else if(action==='terminal'){audio.ui();showNotice('ACCESS TERMINAL / NETWORK OFFLINE');showSubtitle('No network. No staff directory. Nothing useful.');}
@@ -165,8 +166,8 @@ window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp',
   if(e.code==='KeyE')interact();if(e.code==='KeyF'){torchOn=!torchOn;audio.ui();torchLabel.textContent='TORCH / '+(torchOn?'ON':'OFF');showNotice(torchOn?'FLASHLIGHT ON':'FLASHLIGHT OFF');}
 });
 window.addEventListener('keyup',e=>held.delete(e.code));window.addEventListener('blur',()=>held.clear());
-document.addEventListener('pointerlockchange',()=>mouseHint.classList.toggle('hidden',mode!=='playing'||controls.isLocked));
-controls.addEventListener('unlock',()=>{if(mode==='playing')mouseHint.classList.remove('hidden');});
+document.addEventListener('pointerlockchange',updateMouseHint);
+controls.addEventListener('unlock',updateMouseHint);
 canvas.addEventListener('click',()=>{if(mode==='playing'&&!controls.isLocked)controls.lock();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();if(mode==='playing')setMode('paused');}});
 
