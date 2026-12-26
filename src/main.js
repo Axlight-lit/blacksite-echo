@@ -15,7 +15,7 @@ root.innerHTML = `
     <div class="vignette"></div><div class="scanlines"></div>
   </div>
   <div id="toast"></div>
-  <section class="panel boot-panel" id="bootPanel"><div class="boot-frame"><div class="boot-brand">BLACKSITE<span> : ECHO</span></div><div class="boot-center"><div class="boot-ring"><i></i></div><div class="boot-label">SECURE FACILITY CONNECTION</div><div class="boot-title">INITIALIZING<br><b>BLACKSITE-09</b></div><div class="boot-track"><i></i></div><div class="boot-foot"><span>LOADING ENVIRONMENT</span><span>PLEASE WAIT</span></div></div><div class="boot-bottom"><span>RESEARCH DIVISION // INTERNAL ACCESS</span><span>BUILD 0.6.0</span></div></div></section>\n  <section class="panel cinematic-menu hidden" id="startPanel">
+  <section class="panel boot-panel" id="bootPanel"><div class="boot-frame"><div class="boot-brand">BLACKSITE<span> : ECHO</span></div><div class="boot-center"><div class="boot-ring"><i></i></div><div class="boot-label">SECURE FACILITY CONNECTION</div><div class="boot-title">INITIALIZING<br><b>BLACKSITE-09</b></div><div class="boot-track"><i></i></div><div class="boot-foot"><span>LOADING ENVIRONMENT</span><span>PLEASE WAIT</span></div></div><div class="boot-bottom"><span>RESEARCH DIVISION // INTERNAL ACCESS</span><span>BUILD 0.6.1</span></div></div></section>\n  <section class="panel cinematic-menu hidden" id="startPanel">
     <div class="menu-shade"></div>
     <div class="menu-content">
       <div class="menu-topline"><span>BLACKSITE-09 <i>/</i> RESEARCH FACILITY</span><span class="menu-status"><b></b> SIGNAL UNSTABLE</span></div>
@@ -30,7 +30,7 @@ root.innerHTML = `
       </div>
       <div class="menu-footer">
         <div class="menu-controls"><span><b>W A S D</b> MOVE</span><span><b>MOUSE</b> LOOK</span><span><b>E</b> INTERACT</span><span><b>SHIFT</b> SPRINT</span><span><b>F</b> FLASHLIGHT</span><span><b>&#96;</b> PAUSE</span></div>
-        <div class="menu-version">BUILD 0.5.0 <i></i> PRE-ALPHA</div>
+        <div class="menu-version">BUILD 0.6.1 <i></i> PRE-ALPHA</div>
       </div>
     </div>
     <aside class="menu-intel">
@@ -222,7 +222,7 @@ for(const z of [7,3.5,0,-3.5,-7]){
 // A restrained modular ceiling grid and recessed light troughs.
 const lampGlow=new THREE.MeshBasicMaterial({color:0xd8e5d9});
 for(const [x,z] of [[-4.4,5.5],[0,5.5],[4.4,5.5],[-4.4,.1],[0,.1],[4.4,.1],[-4.4,-5.3],[4.4,-5.3]]){
-  lobbyAreaLight(x,3.3,z,0xc9dfd0,2.15);
+  areaLight(x,3.3,z,0xc9dfd0,2.15);
   box(1.5,.045,.34,mats.dark,x,3.29,z);
   box(1.12,.022,.16,lampGlow,x,3.255,z);
 }
