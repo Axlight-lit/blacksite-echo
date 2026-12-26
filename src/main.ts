@@ -105,7 +105,7 @@ const flashlight=new THREE.SpotLight(0xdce9df,0,25,Math.PI/7,.55,1.35);flashligh
 const torchFill=new THREE.PointLight(0xc8e1d3,0,5,2);camera.add(torchFill);
 
 class AudioDirector{
-  private context:AudioContext|null=null;private master:GainNode|null=null;private drone:HTMLAudioElement|null=null;private relay:HTMLAudioElement|null=null;private volume=.72;
+  private context:AudioContext|null=null;private master:GainNode|null=null;private drone:HTMLAudioElement|null=null;private relay:HTMLAudioElement|null=null;private volume=.72;private voiceToken=0;
   unlock(){if(!this.context){const C=window.AudioContext||(window as typeof window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;if(C){this.context=new C();this.master=this.context.createGain();this.master.gain.value=this.volume;this.master.connect(this.context.destination);}}
     if(this.context?.state==='suspended')void this.context.resume();
     if(!this.drone){this.drone=new Audio(ASSETS.drone);this.drone.loop=true;this.drone.volume=this.volume*.3;this.drone.preload='auto';}
@@ -119,10 +119,18 @@ class AudioDirector{
   step(run:boolean){this.thump(.11,run?.11:.075);this.tone(run?74:58,.09,'sine',.075,38);}
   door(){if(this.relay){this.relay.currentTime=0;void this.relay.play().catch(()=>{});}this.thump(.65,.18);this.tone(48,1.2,'sawtooth',.07,29);}
   elevator(){this.tone(48,5,'sawtooth',.055,34);this.thump(1,.05);}
-  voice(text:string){if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(text);const vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('en'));const chosen=vs.find(v=>/male|daniel|david|mark|guy|alex/i.test(v.name))||vs[0];if(chosen)u.voice=chosen;u.rate=.93;u.pitch=.88;u.volume=this.volume;speechSynthesis.cancel();speechSynthesis.speak(u);}
+  voice(text:string){
+    if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){showNotice('VOICE ENGINE UNAVAILABLE — SUBTITLES REMAIN ON');return;}
+    const synth=window.speechSynthesis;const token=++this.voiceToken;let attempted=false;
+    const speak=()=>{if(attempted||token!==this.voiceToken)return;attempted=true;const voices=synth.getVoices();const english=voices.filter(v=>/^en([-_]|$)/i.test(v.lang));const chosen=english.find(v=>/daniel|david|mark|guy|alex|male/i.test(v.name))||english.find(v=>v.default)||english[0]||voices.find(v=>v.default)||voices[0];
+      const u=new SpeechSynthesisUtterance(text);u.lang=chosen?.lang||'en-US';if(chosen)u.voice=chosen;u.rate=.91;u.pitch=.82;u.volume=this.volume;
+      u.onerror=()=>{if(token===this.voiceToken)showNotice('VOICE PLAYBACK FAILED — CHECK DEVICE TEXT-TO-SPEECH');};synth.cancel();synth.resume();synth.speak(u);
+    };
+    if(synth.getVoices().length)speak();else{const previous=synth.onvoiceschanged;synth.onvoiceschanged=()=>{synth.onvoiceschanged=previous;speak();};window.setTimeout(speak,900);}
+  }
   pause(){if(this.drone)this.drone.volume=0;if(this.context?.state==='running')void this.context.suspend();speechSynthesis?.pause();}
   resume(){if(this.context?.state==='suspended')void this.context.resume();if(this.drone){this.drone.volume=this.volume*.3;void this.drone.play().catch(()=>{});}speechSynthesis?.resume();}
-  stop(){this.drone?.pause();if(this.drone)this.drone.currentTime=0;if(this.context?.state==='running')void this.context.suspend();speechSynthesis?.cancel();}
+  stop(){this.voiceToken++;this.drone?.pause();if(this.drone)this.drone.currentTime=0;if(this.context?.state==='running')void this.context.suspend();speechSynthesis?.cancel();}
 }
 const audio=new AudioDirector();
 let mode:Mode='title',previousScreen:Mode='title',hasCard=false,doorTarget=0,doorAmount=0,liftAmount=0,torchOn=false,battery=100,sensitivity=1,subtitlesOn=true,reducedMotion=false;
@@ -135,7 +143,7 @@ function showSubtitle(t:string,d=4.5){if(!subtitlesOn)return;subtitle.textConten
 function setMode(next:Mode){mode=next;if(next!=='playing'&&next!=='descent')held.clear();title.classList.toggle('hidden',next!=='title');pause.classList.toggle('hidden',next!=='paused');options.classList.toggle('hidden',next!=='options');credits.classList.toggle('hidden',next!=='credits');ending.classList.toggle('hidden',next!=='ending');hud.classList.toggle('hidden',!['descent','playing'].includes(next));
   if(['paused','title','options','credits','ending'].includes(next)&&controls.isLocked)controls.unlock();
   if(['paused','options','credits'].includes(next))audio.pause();if(next==='playing'){audio.resume();updateMouseHint();}else updateMouseHint();}
-function begin(){audio.unlock();audio.ui();audio.elevator();elevator.position.y=5;revealEcho=false;if(echoProp)echoProp.visible=false;hasCard=false;doorTarget=0;doorAmount=0;liftAmount=0;torchOn=false;battery=100;player.x=0;player.z=1.15;player.velocity.set(0,0,0);cardGroup.visible=true;setObjective('Wait for the elevator to finish its descent.');setMode('descent');controls.lock();showSubtitle('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.',8);audio.voice('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.');}
+function begin(){audio.unlock();audio.ui();audio.elevator();elevator.position.y=5;revealEcho=false;if(echoProp)echoProp.visible=false;hasCard=false;doorTarget=0;doorAmount=0;liftAmount=0;torchOn=false;battery=100;player.x=0;player.z=1.15;player.velocity.set(0,0,0);cardGroup.visible=true;setObjective('Wait for the elevator to finish its descent.');setMode('descent');controls.lock();showSubtitle('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.',10);audio.voice('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.');}
 function setObjective(t:string){objective.textContent=t;}
 $('#new-game').addEventListener('click',begin);
 $('#resume-game').addEventListener('click',()=>{audio.ui();setMode('playing');if(!controls.isLocked)controls.lock();});
@@ -155,9 +163,9 @@ $('#reduced-motion').addEventListener('change',e=>{reducedMotion=(e.target as HT
 
 function blocked(x:number,z:number){if(x< -10.9||x>10.9||z>2.1||z< -51)return true;const solids=[{x:0,z:2.35,rx:2.55,rz:.16},{x:-2.48,z:-.2,rx:.16,rz:2.45},{x:2.48,z:-.2,rx:.16,rz:2.45},{x:-5,z:-13,rx:3.25,rz:1.05},{x:9.55,z:-10,rx:1.5,rz:.58},{x:9.5,z:-20,rx:.55,rz:.6},{x:4.9,z:-15.2,rx:.48,rz:.34}];for(const b of solids)if(Math.abs(x-b.x)<b.rx+.32&&Math.abs(z-b.z)<b.rz+.32)return true;if(z< -33.1&&Math.abs(x)<3.75&&doorAmount<.94)return true;if(z< -34.6&&Math.abs(x)>3.75)return true;return false;}
 function interact(){if(!activeTarget){audio.denied();showNotice('NO INTERACTION AVAILABLE');return;}const action=activeTarget.userData.action;
-  if(action==='card'){hasCard=true;cardGroup.visible=false;audio.pickup();setObjective('Use the maintenance credential at the security bulkhead.');showNotice('MAINTENANCE CREDENTIAL ACQUIRED');showSubtitle('At least the paperwork is where they said it would be.');}
-  else if(action==='terminal'){audio.ui();showNotice('ACCESS TERMINAL / NETWORK OFFLINE');showSubtitle('No network. No staff directory. Nothing useful.');}
-  else if(action==='door'){if(!hasCard){audio.denied();showNotice('ACCESS DENIED / CREDENTIAL REQUIRED');return;}doorTarget=1;audio.door();setObjective('Proceed through the restricted corridor.');showNotice('SECURITY BULKHEAD RELEASED');showSubtitle('That door is heavier than it needs to be.');}}
+  if(action==='card'){hasCard=true;cardGroup.visible=false;audio.pickup();setObjective('Use the maintenance credential at the security bulkhead.');showNotice('MAINTENANCE CREDENTIAL ACQUIRED');showSubtitle('A maintenance card. Good. One less thing to explain on the invoice.');audio.voice('A maintenance card. Good. One less thing to explain on the invoice.');}
+  else if(action==='terminal'){audio.ui();showNotice('ACCESS TERMINAL / NETWORK OFFLINE');showSubtitle('No network. No staff directory. Nothing useful.');audio.voice('No network. No staff directory. Nothing useful.');}
+  else if(action==='door'){if(!hasCard){audio.denied();showNotice('ACCESS DENIED / CREDENTIAL REQUIRED');return;}doorTarget=1;audio.door();setObjective('Proceed through the restricted corridor.');showNotice('SECURITY BULKHEAD RELEASED');showSubtitle('That door is heavier than it needs to be.');audio.voice('That door is heavier than it needs to be.');}}
 function updateTarget(){raycaster.setFromCamera(center,camera);const hits=raycaster.intersectObjects([card,terminal,gateTarget],false).find(h=>h.distance<3.1);activeTarget=hits?.object||null;if(activeTarget){prompt.textContent='[ E ]  '+String(activeTarget.userData.label);prompt.classList.add('visible');}else prompt.classList.remove('visible');}
 
 window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -185,7 +193,7 @@ const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
   if(mode==='descent'){liftAmount=Math.min(1,liftAmount+dt/5.5);elevator.position.y=5*(1-liftAmount);camera.position.set(0,1.67+elevator.position.y+Math.sin(elapsed*8)*.012,1.15);camera.rotation.set(0,0,0);liftLeft.position.x=THREE.MathUtils.damp(liftLeft.position.x,-2.2,2.5,dt);liftRight.position.x=THREE.MathUtils.damp(liftRight.position.x,2.2,2.5,dt);if(liftAmount>=1){setMode('playing');setObjective('Exit the elevator and inspect the Intake Concourse.');showSubtitle('The access plans said this level was decommissioned.');}}
   if(mode==='playing')updatePlayer(dt);
-  doorAmount=THREE.MathUtils.damp(doorAmount,doorTarget,1.25,dt);if(doorAmount>.96&&!revealEcho){revealEcho=true;if(echoProp)echoProp.visible=true;showSubtitle('Something stands at the far end of the corridor. Then the light flickers.');}gateLeft.position.x=-1.95-doorAmount*3.15;gateRight.position.x=1.95+doorAmount*3.15;
+  doorAmount=THREE.MathUtils.damp(doorAmount,doorTarget,1.25,dt);if(doorAmount>.96&&!revealEcho){revealEcho=true;if(echoProp)echoProp.visible=true;showSubtitle('Something stands at the far end of the corridor. Then the light flickers.');audio.voice('...No. That is not a person.');}gateLeft.position.x=-1.95-doorAmount*3.15;gateRight.position.x=1.95+doorAmount*3.15;
   for(let i=0;i<lights.length;i++)if(i===4||i===8)lights[i].intensity=Math.max(.2,1.1*(1+Math.sin(elapsed*18+i)*.04+(Math.sin(elapsed*42+i*3)>.994?-.55:0)));
   const p=dustGeo.attributes.position as THREE.BufferAttribute;for(let i=0;i<dustCount;i++){let y=p.getY(i)+dt*.04;if(y>7)y=0;p.setY(i,y);}p.needsUpdate=true;
   if(noticeTimer>0&&(noticeTimer-=dt)<=0)notice.classList.remove('visible');if(subtitleTimer>0&&(subtitleTimer-=dt)<=0)subtitle.classList.remove('visible');
