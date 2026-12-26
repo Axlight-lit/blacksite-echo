@@ -248,3 +248,7 @@ body.game-active #hud{opacity:1}
 .failure-frame button b{font-size:16px;font-weight:400}
 .failure-foot{padding-top:18px;border-top:1px solid #b7cdb522;color:#788b7d;font-size:7px;letter-spacing:1.8px}
 @media(max-width:600px){.failure-frame{min-height:85vh}.failure-code{margin-top:50px}}
+
+body[data-boot-stage="engine"] .boot-track i{width:24%}
+body[data-boot-stage="scene"] .boot-track i{width:68%}
+body[data-boot-stage="ready"] .boot-track i{width:100%}
