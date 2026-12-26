@@ -45,7 +45,7 @@ texture(ASSETS.floor,7,16,floor);texture(ASSETS.concrete,6,2,concrete);
 
 // Elevator: enclosed start position, doors slide apart after the descent.
 const elevator=new THREE.Group();world.add(elevator);
-box(elevator,'lift floor',0,0,-.2,5.2,.22,5.2,steel);box(elevator,'lift ceiling',0,4.15,-.2,5.2,.18,black);box(elevator,'lift rear',0,2.08,2.35,5.2,4.15,.2,concrete);
+box(elevator,'lift floor',0,0,-.2,5.2,.22,5.2,steel);box(elevator,'lift ceiling',0,4.15,-.2,5.2,.18,5.2,black);box(elevator,'lift rear',0,2.08,2.35,5.2,4.15,.2,concrete);
 for(const x of [-2.48,2.48]){box(elevator,'lift side',x,2.08,-.2,.18,4.15,5.1,steel);box(elevator,'handrail',x*.94,1.05,-.15,.07,.07,3.4,amber);}
 const liftLeft=box(elevator,'lift door left',-.72,2.08,-2.65,1.42,4,.15,steel),liftRight=box(elevator,'lift door right',.72,2.08,-2.65,1.42,4,.15,steel);
 lamp(0,3.85,-.3,0xa9d6c6,1.45,8);
