@@ -16,7 +16,7 @@ root.innerHTML=`
  <div class="menu-stamp"><b>09</b><span>CONTAINMENT STATUS<br><i>UNVERIFIED</i></span></div>
  <div class="menu-bottom"><span>EMPLOYEE: ETHAN COLE</span><span>SHIFT 01 — 23:47</span><span>BUILD 02.0 / INTERNAL PROTOTYPE</span></div>
 </section>
-<section id="pause" class="screen pause hidden"><div class="pause-panel"><small>BLACKSITE-09 // SESSION HELD</small><h2>SHIFT<br><em>PAUSED</em></h2><p>The facility is still listening.</p><button id="resume">RESUME SHIFT <b>↗</b></button><span>PRESS ` TO RETURN</span></div></section>
+<section id="pause" class="screen pause hidden"><div class="pause-panel"><small>BLACKSITE-09 // SESSION HELD</small><h2>SHIFT<br><em>PAUSED</em></h2><p>The facility is still listening.</p><button id="resume">RESUME SHIFT <b>↗</b></button><span>PRESS &#96; TO RETURN</span></div></section>
 <section id="complete" class="screen pause hidden"><div class="pause-panel"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED</em></h2><p>The corridor beyond the door is not on your maintenance map.</p><button id="continue">CONTINUE <b>↗</b></button></div></section>
 <div id="toast"></div><div id="dialogue" class="dialogue hidden"><small>ETHAN COLE</small><p id="line"></p></div>
 `;
