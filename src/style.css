@@ -221,3 +221,30 @@ body.game-active #hud{opacity:1}
  #pausePanel h1{font-size:clamp(76px,19vw,112px)}
 }
 #pausePanel.hidden{display:none!important}
+
+/* 0.7 startup controller: real readiness states, graceful exit, and visible diagnostics. */
+.boot-panel{transition:opacity .68s ease,transform .68s cubic-bezier(.2,.75,.2,1),visibility .68s ease}
+.boot-panel.boot-exit{opacity:0;transform:scale(1.018);visibility:hidden;pointer-events:none}
+.boot-title{min-height:2.05em}
+.boot-track i{animation:none;width:18%;transition:width .45s ease}
+.boot-panel:has(.boot-label) .boot-track i{width:42%}
+.boot-panel:has(.boot-title b) .boot-track i{width:76%}
+.boot-panel .boot-ring{position:relative}
+.boot-panel .boot-ring:after{content:"";position:absolute;inset:-7px;border:1px solid #a9c5ad16;border-radius:50%;animation:bootPulse 2.4s ease-in-out infinite}
+@keyframes bootPulse{0%,100%{transform:scale(.94);opacity:.3}50%{transform:scale(1.12);opacity:.9}}
+.startup-failure{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:clamp(18px,4vw,58px);color:#e8eee6;background:radial-gradient(ellipse at 70% 15%,#1b2b22 0%,#0a120e 46%,#030605 100%);font-family:'IBM Plex Mono',monospace}
+.failure-frame{position:relative;width:min(760px,100%);min-height:min(620px,90vh);padding:clamp(24px,5vw,58px);display:flex;flex-direction:column;justify-content:space-between;border:1px solid #a8c2a52c;background:linear-gradient(145deg,#101b15d9,#050a08eF);box-shadow:0 28px 100px #000b}
+.failure-frame:after{content:"09";position:absolute;right:4%;top:12%;z-index:0;font:900 clamp(180px,36vw,360px)/.8 'Barlow Condensed',sans-serif;color:#e2eee108;pointer-events:none}
+.failure-brand,.failure-code,.failure-foot,.failure-detail,.failure-frame p,.failure-frame button{position:relative;z-index:1}
+.failure-brand{font:800 18px 'Barlow Condensed',sans-serif;letter-spacing:4px}.failure-brand span{color:#a7c1a8}
+.failure-code{margin-top:clamp(55px,10vh,100px);font-size:8px;letter-spacing:2.5px;color:#c49c76}
+.failure-frame h1{position:relative;z-index:1;margin:18px 0;font:900 clamp(76px,13vw,132px)/.78 'Barlow Condensed',sans-serif;letter-spacing:-.02em}
+.failure-frame h1 em{font-style:normal;color:#a4bca5}
+.failure-frame p{max-width:440px;color:#aebcaf;font-size:10px;line-height:1.9}
+.failure-detail{margin:22px 0;padding:14px 16px;border-left:2px solid #c49c76;background:#c49c760d;display:grid;gap:9px}
+.failure-detail span{font-size:7px;letter-spacing:2px;color:#c5a17e}
+.failure-detail code{font:9px/1.7 'IBM Plex Mono',monospace;color:#d9dfd5;overflow-wrap:anywhere}
+.failure-frame button{align-self:flex-start;display:flex;justify-content:space-between;gap:34px;padding:15px 18px;background:#dce5d9;color:#101711;border:0;font:600 9px 'IBM Plex Mono',monospace;letter-spacing:1.4px;cursor:pointer}
+.failure-frame button b{font-size:16px;font-weight:400}
+.failure-foot{padding-top:18px;border-top:1px solid #b7cdb522;color:#788b7d;font-size:7px;letter-spacing:1.8px}
+@media(max-width:600px){.failure-frame{min-height:85vh}.failure-code{margin-top:50px}}
