@@ -17,3 +17,51 @@ button{font:600 9px 'IBM Plex Mono';letter-spacing:2px;cursor:pointer}.menu-cont
 @keyframes load{from{transform:scaleX(.02);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
 @media(max-width:720px){.menu-content{margin-left:25px;margin-right:20px}.menu-top{left:22px;right:22px}.menu-top span{display:none}.menu-content h2{font-size:clamp(65px,14vw,100px)}.menu-controls{max-width:90vw}.hud-head{left:18px;right:18px;top:16px}.hud-head span{display:none}.objective{left:18px;bottom:54px;width:calc(100vw - 36px)}.hud-foot{left:18px;right:18px;bottom:15px;justify-content:space-between;gap:8px;font-size:7px}.boot-brand{left:22px;top:20px}.boot-build{left:22px;bottom:20px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* BUILD 1.2 — immersive facility boot and employee terminal */
+.boot{
+ align-items:stretch;justify-content:stretch;
+ background:
+  linear-gradient(90deg,#030706f5 0%,#07100de8 45%,#080e0bd9 100%),
+  repeating-linear-gradient(0deg,transparent 0 4px,#b6c6b40a 5px);
+}
+.boot-noise{position:absolute;inset:0;pointer-events:none;opacity:.14;background:repeating-linear-gradient(0deg,transparent 0 3px,#d8e4d51a 4px),radial-gradient(ellipse at 68% 45%,#8c9f8c30,transparent 55%)}
+.boot-brand{left:42px;top:34px;font-size:23px;letter-spacing:5px}
+.boot-brand i,.menu-index i{font-style:normal;color:#a5483a}
+.boot-brand span{margin-left:18px;font:8px 'IBM Plex Mono';letter-spacing:2px;color:#7f8e83}
+.boot-side{position:absolute;right:42px;top:35%;display:flex;flex-direction:column;gap:15px;width:230px;padding:22px 18px;border-left:1px solid #9cae9a44;background:linear-gradient(90deg,#101a16a8,transparent)}
+.boot-side b{font:900 82px/.8 'Barlow Condensed';color:#9aa99a}
+.boot-side span{font-size:8px;letter-spacing:1.6px;color:#819087}
+.boot-title{position:absolute;left:clamp(32px,10vw,150px);top:50%;width:min(680px,70vw);transform:translateY(-42%)}
+.boot-title small{font-size:9px;letter-spacing:3px}
+.boot-title h1{font-size:clamp(76px,12vw,150px);line-height:.75;letter-spacing:-3px;margin:30px 0 42px}
+.boot-title h1 em{color:#a34a3d}
+.boot-progress{height:3px;background:#dce5d21c;border:1px solid #9ba99725}
+.boot-progress i{background:#a74638;box-shadow:0 0 16px #a7463866;animation:load 1.55s cubic-bezier(.2,.6,.2,1) both}
+.boot-title p{display:flex;justify-content:space-between;gap:16px;margin-top:14px;font-size:8px;letter-spacing:2px}
+.boot-title p b{font-weight:400;color:#a64a3d}
+.boot-footer{position:absolute;left:42px;right:42px;bottom:28px;display:flex;justify-content:space-between;border-top:1px solid #9cae9a26;padding-top:12px;font-size:7px;letter-spacing:2px;color:#66756b}
+.boot-build{display:none}
+.menu{background:radial-gradient(ellipse at 72% 45%,#17231c88 0%,#080e0bd9 52%,#030605f7 100%)}
+.menu-backdrop{background:linear-gradient(90deg,#020504f2 0%,#050a08d9 45%,#03060540 100%),repeating-linear-gradient(90deg,transparent 0 13%,#9aa99a09 13.1%,transparent 13.2%);box-shadow:inset 0 0 170px #000}
+.menu-top{top:30px;left:42px;right:42px;padding-bottom:14px;border-bottom:1px solid #aab8a51c}
+.menu-content{margin-left:clamp(32px,10vw,150px);width:min(740px,78vw)}
+.menu-content small{letter-spacing:3px}
+.menu-content h2{font-size:clamp(72px,10.5vw,142px);text-shadow:0 8px 35px #000}
+.menu-content p{padding-left:14px;border-left:1px solid #9b473b;max-width:490px}
+.menu-content button{min-width:260px;box-shadow:0 10px 35px #0008}
+.menu-controls{max-width:650px;padding-top:12px;border-top:1px solid #aab8a51c}
+.menu-warning{display:flex;flex-direction:column;gap:7px;text-align:right;font-size:7px}
+.menu-warning b{font-size:9px;letter-spacing:1.4px}
+.menu-index{position:absolute;right:42px;top:48%;font:900 clamp(70px,11vw,150px)/.8 'Barlow Condensed';color:#e5ece012;writing-mode:vertical-rl;pointer-events:none}
+.hud-foot #torch b{font-weight:600;color:#c9d8c9}
+@media(max-width:720px){
+ .boot-brand{left:22px;top:20px}.boot-brand span{display:none}
+ .boot-side{right:20px;top:auto;bottom:85px;width:180px;padding:12px}
+ .boot-side b{font-size:54px}.boot-side span{font-size:6px}
+ .boot-title{left:25px;top:43%;width:88vw}.boot-title h1{font-size:clamp(66px,15vw,100px)}
+ .boot-footer{left:22px;right:22px;bottom:18px;font-size:6px}
+ .menu-top{left:22px;right:22px}.menu-content{margin-left:25px;width:88vw}
+ .menu-index{right:12px;top:35%;font-size:75px}
+}
