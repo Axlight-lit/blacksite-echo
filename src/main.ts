@@ -54,10 +54,10 @@ scene.add(new THREE.HemisphereLight(0xc0cbbf,0x1c2520,.65));scene.add(new THREE.
 const lamps:THREE.PointLight[]=[];
 function lamp(x:number,y:number,z:number,color:number,intensity:number,range:number,blink=false){const l=new THREE.PointLight(color,intensity,range,2);l.position.set(x,y,z);l.userData={blink,base:intensity,phase:Math.random()*6};scene.add(l);lamps.push(l);return l}
 // The whole corridor is built to a single 4.6m ceiling grid; fixtures share a centreline.
-box(world,'corridor floor',0,-.18,-12,12.4,.36,76,floorMat);
-box(world,'corridor ceiling',0,4.75,-12,12.4,.35,76,dark);
-box(world,'left structural wall',-6.15,2.25,-12,.42,4.5,76,concrete);
-box(world,'right structural wall',6.15,2.25,-12,.42,4.5,76,concrete);
+box(world,'corridor floor',0,-.18,-17,12.4,.36,86,floorMat);
+box(world,'corridor ceiling',0,4.75,-17,12.4,.35,86,dark);
+box(world,'left structural wall',-6.15,2.25,-17,.42,4.5,86,concrete);
+box(world,'right structural wall',6.15,2.25,-17,.42,4.5,86,concrete);
 // Repeated structural bays, wall panels, conduit and skirting are aligned to a 6m module.
 for(const z of [-45,-39,-33,-27,-21,-15,-9,-3,3,9,15,21]){
  for(const side of [-1,1]){
@@ -137,10 +137,10 @@ const held=new Set<string>();
 const flashlight=new THREE.SpotLight(0xe4f0e7,0,30,Math.PI/6,.65,1.2);scene.add(flashlight,flashlight.target);
 const fill=new THREE.PointLight(0xdce9df,0,6,2);scene.add(fill);
 const audio={
- ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3',
- door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3',
- walk:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/723e684e250440eb.mp3',
- run:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3'
+ ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100044Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=f4729a8b1a560711044ed2dd59f865967a9923d997122891264c1bef1cfdadab',
+ door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fdcc85689b3dc91e42657647b84bab2ffd8b5f75505248aefa48b470458e07d5',
+ walk:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/723e684e250440eb.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=056b2504d6e89fb5e65fa5f37158fbc5c3a68a46e5b24b154540d0f170bf3948',
+ run:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2c1939509c97fe7403329798cda0102b723c26585af9a8ea839f0b8147e26498'
 };
 const sounds=new Map<string,HTMLAudioElement>();
 function sound(k:keyof typeof audio,v:number,loop=false){let a=sounds.get(k);if(!a){a=new Audio(audio[k]);a.preload='auto';sounds.set(k,a)}a.volume=v;a.loop=loop;if(a.paused)void a.play().catch(()=>{})}
@@ -154,7 +154,7 @@ function begin(){setState('descent');sound('ambience',.25,true);say('All right, 
 function resume(){setState('playing');try{renderer.domElement.requestPointerLock()}catch{}}
 $('#begin').addEventListener('click',begin);$('#resume').addEventListener('click',resume);
 $('#continue').addEventListener('click',()=>{setState('playing');notify('RESEARCH SECTOR B // RADIO SIGNAL LOST')});
-function blocked(x:number,z:number){if(x< -5.55||x>5.55||z>19.5||z< -49.2)return true;for(const b of colliders){const q=new THREE.Box3(new THREE.Vector3(x-.29,.1,z-.29),new THREE.Vector3(x+.29,1.9,z+.29));if(q.intersectsBox(b))return true}return false}
+function blocked(x:number,z:number){if(x< -5.55||x>5.55||z>19.5||z< -53.5)return true;for(const b of colliders){const q=new THREE.Box3(new THREE.Vector3(x-.29,.1,z-.29),new THREE.Vector3(x+.29,1.9,z+.29));if(q.intersectsBox(b))return true}return false}
 function interact(){if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.3){gotCard=true;card.visible=false;objective.textContent='Use the maintenance card at the security terminal.';notify('MAINTENANCE CREDENTIAL ACQUIRED');sound('door',.4);say('Maintenance access. Finally, something in this place works.');return}
  if(Math.hypot(player.x-4.85,player.z+47.8)<2.6){if(!gotCard){notify('ACCESS DENIED // CREDENTIAL REQUIRED');return}gateOpen=true;objective.textContent='Proceed through the security bulkhead.';notify('SECURITY BULKHEAD RELEASED');sound('door',.6);say('That is not on the floor plan.');return}notify('NOTHING WITHIN REACH')}
 function key(e:KeyboardEvent){const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();held.add(k);if(e.repeat)return;if(k==='Backquote'){if(state==='playing')setState('paused');else if(state==='paused')resume();return}if(state!=='playing')return;if(k==='KeyF'){torch=!torch;$('#torch').innerHTML='FLASHLIGHT <b>'+(torch?'ON':'OFF')+'</b>';notify(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF')}if(k==='KeyE')interact()}
