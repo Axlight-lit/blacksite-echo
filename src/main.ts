@@ -32,12 +32,13 @@ scene.fog = new THREE.FogExp2('#101715', 0.0125);
 const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, .08, 110);
 camera.position.set(0, 1.72, 10.5);
 const renderer = new THREE.WebGLRenderer({ canvas: $('#world') as HTMLCanvasElement, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+const lowPower = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4 || navigator.hardwareConcurrency <= 4;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, lowPower ? 1.05 : 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const mats = {
@@ -92,7 +93,7 @@ function createRoom():void {
     for(const x of [-8,-2,4,10]){
       box(world,'recessed light channel',x,6.99,z-1.35,2.2,.08,.28,mats.darkMetal);
       box(world,'diffused ceiling panel',x,6.93,z-1.35,1.92,.025,.16,mats.light);
-      const area=new THREE.PointLight(0xd5e4d5,18,9,2);area.position.set(x,6.55,z-1.35);scene.add(area);
+      if (!lowPower && (x===-2 || x===4) && (Math.abs(z)<.3 || Math.abs(z-4.4)<.3 || Math.abs(z+4.8)<.3)) { const area=new THREE.PointLight(0xd5e4d5,18,9,2);area.position.set(x,6.55,z-1.35);scene.add(area); }
     }
   }
   // A restrained central floor inlay gives the room a clear axis.
@@ -193,7 +194,7 @@ const cardMesh=world.getObjectByName('maintenance access card') as THREE.Mesh;
 const cardGroup=cardMesh.parent!;
 const cardBounds=new THREE.Box3();
 const interactables:{name:string;position:THREE.Vector3;action:()=>void;range:number}[]=[];
-interactables.push({name:'MAINTENANCE ACCESS CARD',position:cardWorld,range:2.2,action:()=>{hasCard=true;cardGroup.visible=false;objective.textContent='Use the access terminal beside the sealed security door.';showToast('MAINTENANCE ACCESS CARD ACQUIRED');sound('card');}});
+interactables.push({name:'MAINTENANCE ACCESS CARD',position:cardWorld,range:2.8,action:()=>{hasCard=true;cardGroup.visible=false;objective.textContent='Use the access terminal beside the sealed security door.';showToast('MAINTENANCE ACCESS CARD ACQUIRED');sound('card');}});
 interactables.push({name:'SECURITY ACCESS TERMINAL',position:new THREE.Vector3(4.75,1.3,-14.85),range:2.3,action:()=>{if(!hasCard){showToast('ACCESS DENIED — MAINTENANCE CARD REQUIRED');sound('denied');return;}if(!doorOpen){doorOpen=true;objective.textContent='The security door is open. Proceed into Research Sector B.';showToast('SECURITY LOCK RELEASED');sound('unlock');}else{state='complete';complete.classList.remove('hidden');document.exitPointerLock?.();}}});
 function showToast(message:string):void{toast.textContent=message;toast.classList.add('visible');window.clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.classList.remove('visible'),2400);}
 function sound(kind:'card'|'denied'|'unlock'|'step'|'toggle'):void{
@@ -261,7 +262,7 @@ function animate(now:number):void{
   fill.intensity=.26+Math.sin(t*.65)*.018;
   renderer.render(scene,camera);
 }
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowPower?1.05:1.25));renderer.setSize(innerWidth,innerHeight);});
 $('#battery').textContent='BATTERY 100%';
 requestAnimationFrame(()=>{boot.classList.add('boot-out');window.setTimeout(()=>{boot.classList.add('hidden');menu.classList.remove('hidden');},850);});
 requestAnimationFrame(animate);
