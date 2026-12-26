@@ -5,7 +5,7 @@ type Mode = 'menu' | 'descent' | 'playing' | 'paused' | 'ended';
 const root = document.querySelector<HTMLDivElement>('#game');
 if (!root) throw new Error('Missing game root');
 
-root.innerHTML = \`
+root.innerHTML = `
 <canvas id="world" aria-label="BLACKSITE ECHO game view"></canvas>
 <div class="film-grain"></div><div class="vignette"></div><div class="scanlines"></div>
 <header class="brand"><div class="brand-mark">B<span>/</span>E</div><div class="brand-name">BLACKSITE <i>:</i> ECHO</div><div class="brand-sector">BLACKSITE-09 <b>•</b> SUBLEVEL INTAKE</div></header>
@@ -33,7 +33,7 @@ root.innerHTML = \`
 <section id="end" class="screen end-screen hidden"><div class="end-card"><div class="eyebrow">ACCESS CONTROL / BLACKSITE-09</div><h2>ROUTE<br><em>UNSEALED</em></h2><p>The corridor beyond the security door is not listed on your work order.</p><button id="again" class="primary-button"><span>RETURN TO TITLE</span><b>↗</b></button></div></section>
 <div class="hud"><div class="hud-objective"><small><span class="live-dot"></span> ACTIVE ASSIGNMENT</small><p id="objective">Awaiting elevator arrival.</p></div><div class="hud-right"><span id="status">TORCH / OFF</span><div class="battery"><i id="battery-fill"></i></div></div></div>
 <div id="crosshair"><i></i></div><div id="prompt"></div><div id="subtitle"></div><div id="toast"></div>
-<div id="audio-state">AUDIO SYSTEM STANDBY</div>\`;
+<div id="audio-state">AUDIO SYSTEM STANDBY</div>`;
 
 const $ = <T extends HTMLElement>(s: string) => {
   const el = root!.querySelector<T>(s);
