@@ -8,12 +8,12 @@ if (!root) throw new Error('Game root missing.');
 root.innerHTML = [
 '<canvas id="world"></canvas><div class="film-grain"></div><div class="vignette"></div>',
 '<header class="hud-head"><b>BLACKSITE <i>:</i> ECHO</b><span>BLACKSITE-09 / MAINTENANCE</span></header>',
-'<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Find the maintenance access card.</p></section>',
+'<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Exit the elevator and enter the maintenance corridor.</p></section>',
 '<div class="crosshair"><i></i></div><div id="prompt" class="prompt"></div>',
 '<footer class="hud-foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT <b>OFF</b></span><span id="battery">BATTERY: 100%</span></footer>',
 '<section id="boot" class="overlay boot"><div class="boot-noise"></div><div class="boot-brand">BLACKSITE <i>:</i> ECHO <span>FACILITY 09</span></div><div class="boot-side"><b>09</b><span>SECURE NETWORK</span><span>LOCAL NODE / ACTIVE</span><span>CONTAINMENT / UNKNOWN</span></div><div class="boot-title"><small>BLACKSITE-09 // NIGHT SHIFT INITIALIZATION</small><h1>FACILITY<br><em>OVERRIDE</em></h1><div class="boot-progress"><i></i></div><p><span>RESTORING LOCAL SYSTEMS</span><b>PLEASE WAIT</b></p></div><div class="boot-footer"><span>AXLIGHT INDUSTRIES / RESEARCH DIVISION</span><span>BUILD 1.2.0</span></div></section>',
-'<section id="menu" class="overlay menu hidden"><div class="menu-backdrop"></div><div class="menu-top">BLACKSITE <i>:</i> ECHO <span>BLACKSITE-09 / RESTRICTED FACILITY</span></div><div class="menu-content"><small>EMPLOYEE INDUCTION // NIGHT SHIFT</small><h2>SOME JOBS<br>AREN’T WORTH<br><em>THE MONEY.</em></h2><p>ETHAN COLE // MAINTENANCE CONTRACTOR<br>You took the night shift because you needed the money.<br>You should have read the incident report.</p><button id="begin">BEGIN SHIFT <b>→</b></button><div class="menu-controls">WASD MOVE　 /　 MOUSE LOOK　 /　 E INTERACT　 /　 SHIFT SPRINT　 /　 F FLASHLIGHT　 /　 ESC PAUSE</div></div><div class="menu-warning"><span>FACILITY STATUS</span><b>CONTAINMENT UNVERIFIED</b></div><div class="menu-index">09 <i>:</i> 01</div></section>',
-'<section id="pause" class="overlay pause hidden"><div class="pause-card"><small>BLACKSITE-09 // SESSION INTERRUPTED</small><h2>DON’T<br><em>WANDER.</em></h2><p>There are things in this facility that respond when they hear you.</p><button id="resume">RETURN TO SHIFT <b>→</b></button><span>ESC TO RESUME</span></div></section>',
+'<section id="menu" class="overlay menu hidden"><div class="menu-backdrop"></div><div class="menu-top">BLACKSITE <i>:</i> ECHO <span>BLACKSITE-09 / RESTRICTED FACILITY</span></div><div class="menu-content"><small>EMPLOYEE INDUCTION // NIGHT SHIFT</small><h2>SOME JOBS<br>AREN’T WORTH<br><em>THE MONEY.</em></h2><p>ETHAN COLE // MAINTENANCE CONTRACTOR<br>You took the night shift because you needed the money.<br>You should have read the incident report.</p><button id="begin">BEGIN SHIFT <b>→</b></button><div class="menu-controls">WASD MOVE　 /　 MOUSE LOOK　 /　 E INTERACT　 /　 SHIFT SPRINT　 /　 F FLASHLIGHT　 /　 ` PAUSE</div></div><div class="menu-warning"><span>FACILITY STATUS</span><b>CONTAINMENT UNVERIFIED</b></div><div class="menu-index">09 <i>:</i> 01</div></section>',
+'<section id="pause" class="overlay pause hidden"><div class="pause-card"><small>BLACKSITE-09 // SESSION INTERRUPTED</small><h2>DON’T<br><em>WANDER.</em></h2><p>There are things in this facility that respond when they hear you.</p><button id="resume">RETURN TO SHIFT <b>→</b></button><span>PRESS ` TO RESUME</span></div></section>',
 '<section id="complete" class="overlay complete hidden"><div class="complete-card"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED.</em></h2><p>The corridor beyond the door is not on your maintenance map.</p><button id="continue">PROCEED <b>→</b></button></div></section>',
 '<div id="toast" class="toast"></div>'
 ].join('');
@@ -28,7 +28,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color('#070b0b');
 scene.fog=new THREE.FogExp2('#0b100f',0.017);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);
-camera.position.set(0,1.68,14);
+camera.position.set(0,1.68,25.15);
 const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:false,powerPreference:'high-performance'});
 const deviceMemory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory ?? 4;
 const lowPower=deviceMemory<=4 || (navigator.hardwareConcurrency||4)<=4;
@@ -137,6 +137,24 @@ function createCorridor():THREE.Group{
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,1.65,4,7),shadowMat);torso.position.set(0,2.15,0);silhouette.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,8,7),shadowMat);head.position.set(.08,3.25,.02);silhouette.add(head);
  silhouette.scale.set(.78,1.15,.55);
+ // The player begins inside a battered service elevator, facing the corridor.
+ const lift=new THREE.Group();lift.position.set(0,0,26.2);world.add(lift);
+ box(lift,'lift rear wall',0,2.8,2.45,5.8,5.6,.28,mat.wall2,true);
+ box(lift,'lift left wall',-2.85,2.8,0,.25,5.6,5.1,mat.metal);
+ box(lift,'lift right wall',2.85,2.8,0,.25,5.6,5.1,mat.metal);
+ box(lift,'lift ceiling',0,5.55,0,5.7,.22,5.1,mat.dark);
+ box(lift,'lift floor',0,.02,0,5.7,.18,5.1,mat.metal);
+ for(let x=-2.3;x<=2.3;x+=.46)box(lift,'lift wall seam',x,2.8,2.28,.025,5.1,.025,mat.rust);
+ box(lift,'lift handrail',0,1.18,2.12,4.4,.08,.1,mat.rust);
+ box(lift,'lift threshold',0,.13,-2.5,2.9,.22,.55,mat.metal);
+ for(const side of [-1,1]){
+  box(lift,'lift door frame',side*1.42,2.65,-2.42,.2,5.25,.28,mat.rust);
+  const leaf=box(lift,'lift door leaf',side*.67,2.62,-2.37,1.3,5.1,.14,mat.metal);leaf.userData.side=side;
+  box(lift,'lift door seam',side*.67,2.62,-2.27,.025,4.9,.02,mat.dark);
+ }
+ box(lift,'lift control panel',2.58,2.35,-1.2,.12,1.25,.48,mat.dark);
+ for(let y=1.95;y<2.85;y+=.22)box(lift,'lift control button',2.5,y,-1.1,.04,.09,.1,mat.amber);
+ practical(0,5.05,26.2,0xcbd5c6,2.6,7);
  // A trolley and wall-mounted tool locker provide the card pickup location.
  const cart=new THREE.Group();cart.position.set(-3.75,0,5.3);world.add(cart);
  box(cart,'maintenance trolley lower shelf',0,.35,0,1.45,.12,.82,mat.metal,true);
@@ -148,8 +166,8 @@ function createCorridor():THREE.Group{
  const toolbox=box(cart,'toolbox',0,1.22,-.05,.7,.42,.48,mat.dark,true);
  box(cart,'toolbox lid',0,1.44,-.05,.73,.06,.5,mat.metal);
  const cardGroup=new THREE.Group();cardGroup.position.set(.16,1.51,.05);cart.add(cardGroup);
- box(cardGroup,'maintenance access card',0,0,0,.78,.045,.48,mat.card,true);
- box(cardGroup,'card stripe',-.2,.027,0,.14,.008,.4,mat.red);
+ box(cardGroup,'maintenance access card',0,0,0,.78,.018,.48,mat.card,true);
+ box(cardGroup,'card stripe',-.2,.012,0,.14,.006,.4,mat.dark);
  // The cart is decorative and does not block the approach to the card.
  // Service lockers and a damaged wall monitor.
  box(world,'maintenance locker',-5.65,1.45,8.5,.72,2.8,1.4,mat.dark,true);
@@ -195,10 +213,10 @@ const rightLeaf=gate.children[3] as THREE.Group;
 const cardMesh=world.getObjectByName('maintenance access card') as THREE.Mesh;
 const cardGroup=cardMesh.parent!;
 
-const player={position:new THREE.Vector3(0,1.68,14),yaw:0,pitch:0,stamina:100};
+const player={position:new THREE.Vector3(0,1.68,25.15),yaw:0,pitch:0,stamina:100};
 camera.position.copy(player.position);
 const pressed=new Set<string>();
-let state:GameState='menu',hasCard=false,doorOpen=false,doorProgress=0,torch=false,battery=100,lastFrame=performance.now(),toastTimer=0;
+let state:GameState='menu',hasCard=false,doorOpen=false,doorProgress=0,liftProgress=0,torch=false,battery=100,lastFrame=performance.now(),toastTimer=0;
 const flashlight=new THREE.SpotLight(0xf0f6ee,0,28,Math.PI/5,.62,1.15);
 scene.add(flashlight,flashlight.target);
 const flashlightFill=new THREE.PointLight(0xdce9df,0,7,1.8);scene.add(flashlightFill);
@@ -272,7 +290,7 @@ window.addEventListener('keydown',(e)=>{
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
  pressed.add(k);
  if(e.repeat)return;
- if(k==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();return;}
+ if(k==='Backquote'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();return;}
  if(state!=='playing')return;
  if(k==='KeyF'){torch=!torch;$('#torch').innerHTML='FLASHLIGHT <b>'+(torch?'ON':'OFF')+'</b>';showToast(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF');}
  if(k==='KeyE')interact();
@@ -345,7 +363,7 @@ function updatePrompt():void{
 function animate(now:number):void{
  requestAnimationFrame(animate);
  const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;
- if(state==='playing'){updatePlayer(dt);updateDoor(dt);updatePrompt();}
+ if(state==='playing'){updatePlayer(dt);updateDoor(dt);updatePrompt();liftProgress=THREE.MathUtils.damp(liftProgress,1,1.25,dt);world.traverse(o=>{if(o.name==='lift door leaf'){const side=o.userData.side as number;o.position.x=side*(.67+liftProgress*1.28);}});if(player.position.z<21&&objective.textContent?.startsWith('Exit the elevator'))objective.textContent='Find the maintenance access card.';}
  const t=now*.001;
  monitorTime(t);
  for(let i=0;i<practicals.length;i++){
