@@ -70,7 +70,7 @@ const practicals:THREE.PointLight[]=[];
 function practical(x:number,y:number,z:number,color:number,intensity:number,distance:number):THREE.PointLight{
  const l=new THREE.PointLight(color,intensity,distance,2);l.position.set(x,y,z);scene.add(l);practicals.push(l);return l;
 }
-function createCorridor():void{
+function createCorridor():THREE.Group{
  // Long, narrow service corridor: no reception furniture, no open atrium.
  box(world,'concrete floor',0,-.2,0,13,.4,62,mat.floor);
  box(world,'ceiling slab',0,5.8,0,13,.45,62,mat.wall);
