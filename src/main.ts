@@ -25,6 +25,7 @@ function renderStartupFailure(error: unknown): void {
 }
 
 function setBootStage(stage: BootStage): void {
+  document.body.dataset.bootStage = stage;
   const label = document.querySelector<HTMLElement>('.boot-label');
   const title = document.querySelector<HTMLElement>('.boot-title');
   const foot = document.querySelector<HTMLElement>('.boot-foot span:first-child');
