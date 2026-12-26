@@ -28,7 +28,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 let quality:'balanced'|'performance'='balanced',pixelScale=.9;
 const applyResolution=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.05)*pixelScale);renderer.setSize(innerWidth,innerHeight,false);};
 applyResolution();
-const controls=new PointerLockControls(camera,canvas);scene.add(camera);
+const controls=new PointerLockControls(camera,canvas);scene.add(camera);camera.position.set(0,1.67,1.15);camera.lookAt(0,1.7,-18);
 const world=new THREE.Group();scene.add(world);
 const mat=(c:number,r=.84,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const concrete=mat(0x5b625d,.96),floor=mat(0x343b36,.78),steel=mat(0x65706b,.42,.68),dark=mat(0x121a16,.74,.18),rust=mat(0x75483a,.88,.12),black=mat(0x080d0b,.5,.25);
@@ -90,10 +90,10 @@ gateTarget.userData.action='door';gateTarget.userData.label='AUTHORIZE SECURITY 
 
 // GLB props load asynchronously; fallback geometry keeps the route playable.
 const gltf=new GLTFLoader();
-function loadProp(url:string,x:number,y:number,z:number,height:number,fallback:()=>void,visible=true){gltf.load(url,g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());if(size.y>0)model.scale.setScalar(height/size.y);const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());model.position.set(x-center.x,y-scaled.min.y,z-center.z);model.visible=visible;world.add(model);},undefined,()=>fallback());}
+let revealEcho=false,echoProp:THREE.Group|null=null;\nfunction loadProp(url:string,x:number,y:number,z:number,height:number,fallback:()=>void,visible=true){gltf.load(url,g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());if(size.y>0)model.scale.setScalar(height/size.y);const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());model.position.set(x-center.x,y-scaled.min.y,z-center.z);model.visible=visible||(url===ASSETS.echo&&revealEcho);if(url===ASSETS.echo)echoProp=model;world.add(model);},undefined,()=>fallback());}
 loadProp(ASSETS.console,-5,0,-13.5,1.7,()=>{});
 loadProp(ASSETS.locker,9.5,0,-20,2.6,()=>{});
-loadProp(ASSETS.echo,0,0,-49,2.6,()=>{const shadow=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.25,4,8),new THREE.MeshStandardMaterial({color:0x080b09,roughness:1}));shadow.position.set(0,1.25,-49);world.add(shadow);},false);
+loadProp(ASSETS.echo,0,0,-49,2.6,()=>{const shadow=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.25,4,8),new THREE.MeshStandardMaterial({color:0x080b09,roughness:1}));shadow.position.set(0,1.25,-49);shadow.visible=revealEcho;world.add(shadow);},false);
 
 // Sparse drifting dust.
 const dustCount=100,dustData=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustData[i*3]=(Math.random()-.5)*21;dustData[i*3+1]=Math.random()*7;dustData[i*3+2]=-Math.random()*39;}
@@ -133,7 +133,7 @@ function showSubtitle(t:string,d=4.5){if(!subtitlesOn)return;subtitle.textConten
 function setMode(next:Mode){mode=next;title.classList.toggle('hidden',next!=='title');pause.classList.toggle('hidden',next!=='paused');options.classList.toggle('hidden',next!=='options');credits.classList.toggle('hidden',next!=='credits');ending.classList.toggle('hidden',next!=='ending');hud.classList.toggle('hidden',!['descent','playing'].includes(next));
   if(['paused','title','options','credits','ending'].includes(next)&&controls.isLocked)controls.unlock();
   if(['paused','options','credits'].includes(next))audio.pause();if(next==='playing'){audio.resume();mouseHint.classList.toggle('hidden',controls.isLocked);}}
-function begin(){audio.unlock();audio.ui();audio.elevator();hasCard=false;doorTarget=0;doorAmount=0;liftAmount=0;torchOn=false;battery=100;player.x=0;player.z=1.15;player.velocity.set(0,0,0);cardGroup.visible=true;setObjective('Wait for the elevator to finish its descent.');setMode('descent');controls.lock();showSubtitle('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.',8);audio.voice('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.');}
+function begin(){audio.unlock();audio.ui();audio.elevator();elevator.position.y=5;revealEcho=false;if(echoProp)echoProp.visible=false;hasCard=false;doorTarget=0;doorAmount=0;liftAmount=0;torchOn=false;battery=100;player.x=0;player.z=1.15;player.velocity.set(0,0,0);cardGroup.visible=true;setObjective('Wait for the elevator to finish its descent.');setMode('descent');controls.lock();showSubtitle('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.',8);audio.voice('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.');}
 function setObjective(t:string){objective.textContent=t;}
 $('#new-game').addEventListener('click',begin);
 $('#resume-game').addEventListener('click',()=>{audio.ui();setMode('playing');if(!controls.isLocked)controls.lock();});
@@ -146,7 +146,7 @@ $('#open-credits').addEventListener('click',()=>{audio.ui();setMode('credits');}
 $('#options-back').addEventListener('click',()=>{audio.ui();setMode(previousScreen);});
 $('#credits-back').addEventListener('click',()=>{audio.ui();setMode('title');});
 $('#volume').addEventListener('input',e=>{const v=Number((e.target as HTMLInputElement).value);audio.setVolume(v);$('#volume-value').textContent=Math.round(v*100)+'%';});
-$('#sensitivity').addEventListener('input',e=>{sensitivity=Number((e.target as HTMLInputElement).value);$('#sensitivity-value').textContent=Math.round(sensitivity*100)+'%';});
+$('#sensitivity').addEventListener('input',e=>{sensitivity=Number((e.target as HTMLInputElement).value);controls.pointerSpeed=sensitivity;$('#sensitivity-value').textContent=Math.round(sensitivity*100)+'%';});
 $('#quality').addEventListener('change',e=>{quality=(e.target as HTMLSelectElement).value as 'balanced'|'performance';pixelScale=quality==='balanced'?.9:.72;applyResolution();});
 $('#subtitles').addEventListener('change',e=>{subtitlesOn=(e.target as HTMLInputElement).checked;if(!subtitlesOn)subtitle.classList.remove('visible');});
 $('#reduced-motion').addEventListener('change',e=>{reducedMotion=(e.target as HTMLInputElement).checked;});
@@ -181,9 +181,9 @@ function updatePlayer(dt:number){const f=Number(held.has('KeyW'))-Number(held.ha
   if(doorAmount>.98&&player.z< -48.2){setMode('ending');audio.pause();}}
 const clock=new THREE.Clock();
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
-  if(mode==='descent'){liftAmount=Math.min(1,liftAmount+dt/5.5);camera.position.set(0,1.67+Math.sin(elapsed*8)*.012,1.15);camera.rotation.set(0,0,0);liftLeft.position.x=THREE.MathUtils.damp(liftLeft.position.x,-2.2,2.5,dt);liftRight.position.x=THREE.MathUtils.damp(liftRight.position.x,2.2,2.5,dt);if(liftAmount>=1){setMode('playing');setObjective('Exit the elevator and inspect the Intake Concourse.');showSubtitle('The access plans said this level was decommissioned.');}}
+  if(mode==='descent'){liftAmount=Math.min(1,liftAmount+dt/5.5);elevator.position.y=5*(1-liftAmount);camera.position.set(0,1.67+elevator.position.y+Math.sin(elapsed*8)*.012,1.15);camera.rotation.set(0,0,0);liftLeft.position.x=THREE.MathUtils.damp(liftLeft.position.x,-2.2,2.5,dt);liftRight.position.x=THREE.MathUtils.damp(liftRight.position.x,2.2,2.5,dt);if(liftAmount>=1){setMode('playing');setObjective('Exit the elevator and inspect the Intake Concourse.');showSubtitle('The access plans said this level was decommissioned.');}}
   if(mode==='playing')updatePlayer(dt);
-  doorAmount=THREE.MathUtils.damp(doorAmount,doorTarget,1.25,dt);gateLeft.position.x=-1.95-doorAmount*3.15;gateRight.position.x=1.95+doorAmount*3.15;
+  doorAmount=THREE.MathUtils.damp(doorAmount,doorTarget,1.25,dt);if(doorAmount>.96&&!revealEcho){revealEcho=true;if(echoProp)echoProp.visible=true;showSubtitle('Something stands at the far end of the corridor. Then the light flickers.');}gateLeft.position.x=-1.95-doorAmount*3.15;gateRight.position.x=1.95+doorAmount*3.15;
   for(let i=0;i<lights.length;i++)if(i===4||i===8)lights[i].intensity=Math.max(.2,1.1*(1+Math.sin(elapsed*18+i)*.04+(Math.sin(elapsed*42+i*3)>.994?-.55:0)));
   const p=dustGeo.attributes.position as THREE.BufferAttribute;for(let i=0;i<dustCount;i++){let y=p.getY(i)+dt*.04;if(y>7)y=0;p.setY(i,y);}p.needsUpdate=true;
   if(noticeTimer>0&&(noticeTimer-=dt)<=0)notice.classList.remove('visible');if(subtitleTimer>0&&(subtitleTimer-=dt)<=0)subtitle.classList.remove('visible');
