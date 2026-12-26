@@ -90,7 +90,8 @@ gateTarget.userData.action='door';gateTarget.userData.label='AUTHORIZE SECURITY 
 
 // GLB props load asynchronously; fallback geometry keeps the route playable.
 const gltf=new GLTFLoader();
-let revealEcho=false,echoProp:THREE.Group|null=null;\nfunction loadProp(url:string,x:number,y:number,z:number,height:number,fallback:()=>void,visible=true){gltf.load(url,g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());if(size.y>0)model.scale.setScalar(height/size.y);const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());model.position.set(x-center.x,y-scaled.min.y,z-center.z);model.visible=visible||(url===ASSETS.echo&&revealEcho);if(url===ASSETS.echo)echoProp=model;world.add(model);},undefined,()=>fallback());}
+let revealEcho=false,echoProp:THREE.Group|null=null;
+function loadProp(url:string,x:number,y:number,z:number,height:number,fallback:()=>void,visible=true){gltf.load(url,g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model);const size=bounds.getSize(new THREE.Vector3());if(size.y>0)model.scale.setScalar(height/size.y);const scaled=new THREE.Box3().setFromObject(model),center=scaled.getCenter(new THREE.Vector3());model.position.set(x-center.x,y-scaled.min.y,z-center.z);model.visible=visible||(url===ASSETS.echo&&revealEcho);if(url===ASSETS.echo)echoProp=model;world.add(model);},undefined,()=>fallback());}
 loadProp(ASSETS.console,-5,0,-13.5,1.7,()=>{});
 loadProp(ASSETS.locker,9.5,0,-20,2.6,()=>{});
 loadProp(ASSETS.echo,0,0,-49,2.6,()=>{const shadow=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.25,4,8),new THREE.MeshStandardMaterial({color:0x080b09,roughness:1}));shadow.position.set(0,1.25,-49);shadow.visible=revealEcho;world.add(shadow);},false);
