@@ -2,60 +2,65 @@
 
 **Some jobs aren't worth the money.**
 
-A browser-first, first-person sci-fi / psychological horror game. You play Ethan Cole, a maintenance contractor assigned to the isolated underground research facility BLACKSITE-09.
+A browser-first, first-person psychological horror game set in BLACKSITE-09. You play Ethan Cole, a maintenance contractor who takes a night shift at an isolated underground research facility.
 
-## Current build
+## Rebuilt foundation
 
-The first playable vertical slice includes:
-- First-person 3D corridor built from procedural geometry
-- Mouse look and keyboard movement
-- Maintenance access card pickup
-- Auxiliary power console interaction
-- Security door progression
-- Atmospheric lighting, fog, and a brief distant sighting
-- Story intro and objective updates
-- Pause / resume overlay
+Version 1.0 replaces the earlier prototype with a new 3D scene and gameplay foundation:
+- Three.js / WebGL real-time 3D rendering
+- TypeScript gameplay and interaction code
+- A deliberately laid-out research reception with architectural structure, lighting, materials, and a clear circulation path
+- First-person mouse look and WASD movement
+- A visible maintenance access card and working security terminal
+- Sliding security door with an actual opening animation and passage
+- Pause, title, objective, and interaction UI
+- Synthesized local interaction audio
+- Adaptive rendering quality for lower-powered tablets
 
-This is an early foundation, not the complete campaign. The six planned sections are First Shift, Power Failure, Restricted, The Voices, Below, and Last Transmission.
+This is a new foundation and first playable section, not yet a finished Steam-scale production. High-fidelity character and creature models, authored GLB environment assets, animation, detailed PBR texture sets, and final sound design are planned production work.
 
 ## Controls
 
 - **W A S D** — Move
 - **Mouse** — Look
 - **E** — Interact
-- **Shift** — Move faster
-- **Esc** — Pause
-- **Click** — Re-focus the game after pointer lock is released
+- **Shift** — Sprint
+- **F** — Flashlight
+- **Esc** — Pause / resume
 
-A keyboard and mouse are recommended. The game runs in a modern browser with WebGL support.
+A Bluetooth keyboard and mouse are supported in a modern browser with WebGL.
+
+## Technology
+
+- TypeScript
+- Three.js / WebGL
+- Vite
+- CSS interface
+- Web Audio API
+- GLB/glTF asset pipeline planned for authored 3D assets
 
 ## Development
 
-Requires Node.js 20.19+ or 22.12+.
+Requires Node.js 22.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Create a production build:
+Production build:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Tech
-
-- Three.js
-- Vite
-- JavaScript
-- Web Audio API will be used for later sound implementation
-
 ## Deployment
 
-The repository is configured for GitHub Pages using GitHub Actions. Pushes to `main` build and publish the `dist` folder.
+GitHub Actions builds and deploys the `dist` directory to GitHub Pages on pushes to `main`.
 
 ## Story canon
 
 Ethan Cole is an ordinary 27-year-old maintenance worker, not a soldier or scientist. ECHO is an unknown presence discovered through a repeating underground signal. The facility's researchers did not create it; they gave it a way to reach them. Its full appearance is deliberately withheld until later in the campaign.
+
+Planned campaign sections: First Shift, Power Failure, Restricted, The Voices, Below, and Last Transmission.
