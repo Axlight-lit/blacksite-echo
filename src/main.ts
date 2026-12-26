@@ -204,9 +204,9 @@ camera.add(flashlight,flashlight.target);flashlight.target.position.set(0,0,-1);
 const flashlightFill=new THREE.PointLight(0xb8d3c2,0,3.5);camera.add(flashlightFill);flashlightFill.position.set(0,-.12,-.2);
 
 const sounds={
- ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3',
- door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3',
- thud:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3'
+ ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100044Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=f4729a8b1a560711044ed2dd59f865967a9923d997122891264c1bef1cfdadab',
+ door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fdcc85689b3dc91e42657647b84bab2ffd8b5f75505248aefa48b470458e07d5',
+ thud:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=dbbec6a3727f220a4ca2cd58d1b5e2fd2650523957905e952e7c5d081139101a'
 };
 const audio=new Map<string,HTMLAudioElement>();
 function playSound(name:keyof typeof sounds,volume:number,loop=false):void{
