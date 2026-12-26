@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import ethanIntroB64 from './assets/ethan-intro.mp3.b64?raw';
 import './style.css';
 
 type State = 'menu'|'descent'|'playing'|'paused'|'complete';
@@ -266,9 +265,7 @@ function say(text:string){
 function hideToast(){toast.classList.remove('show')}
 function notify(text:string){toast.textContent=text;toast.classList.add('show');toastT=2.6}
 function setState(s:State){state=s;menu.classList.toggle('hidden',s!=='menu');pause.classList.toggle('hidden',s!=='paused');complete.classList.toggle('hidden',s!=='complete')}
-const ethanAudioBytes=Uint8Array.from(atob(ethanIntroB64.trim()),c=>c.charCodeAt(0));
-const ethanAudioUrl=URL.createObjectURL(new Blob([ethanAudioBytes],{type:'audio/mpeg'}));
-const ethanVoice=new Audio(ethanAudioUrl);ethanVoice.volume=.95;
+const ethanVoice=new Audio('https://heygen-resources-prod.s3.amazonaws.com/text_to_speech/5788fc5504124de0bc3d547601a6be7a/99b8fc8814ac42c48b2b25784ca37070/id%3D16cc7eb81fd44bcea33b300ac1c9f62e.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T104819Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=b6953da8d21585964451807e4ea96f383055cfbe78171607d9d402e7475d4ba8');ethanVoice.volume=.95;
 ethanVoice.preload='auto';
 ethanVoice.addEventListener('ended',()=>{voiceActive=false;dialogueT=1.25;if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),1300)}});
 ethanVoice.addEventListener('error',()=>{voiceActive=false;dialogueT=dialogueReadTime(line.textContent||'');notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE');if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),dialogueT*1000+300)}});
