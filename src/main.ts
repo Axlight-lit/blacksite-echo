@@ -52,6 +52,19 @@ const mat={
  glass:new THREE.MeshPhysicalMaterial({color:'#40564e',roughness:.2,metalness:.25,transparent:true,opacity:.22}),
  card:new THREE.MeshStandardMaterial({color:'#c6c7b5',roughness:.48,metalness:.18})
 };
+function surfaceTexture(base:string,seed:number,repeatX:number,repeatY:number):THREE.CanvasTexture{
+ const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d')!;
+ g.fillStyle=base;g.fillRect(0,0,256,256);
+ let n=seed;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+ for(let i=0;i<5200;i++){const v=rand()>.5?18:0;g.fillStyle='rgba('+v+','+(v+2)+','+(v+1)+','+(0.04+rand()*.17)+')';const x=rand()*256,y=rand()*256,r=1+rand()*5;g.fillRect(x,y,r,r);}
+ for(let i=0;i<22;i++){g.strokeStyle='rgba(12,16,14,.17)';g.lineWidth=1+rand()*2;g.beginPath();let x=rand()*256,y=rand()*256;g.moveTo(x,y);for(let j=0;j<5;j++){x+=rand()*22-11;y+=rand()*22-11;g.lineTo(x,y);}g.stroke();}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+mat.floor.map=surfaceTexture('#424943',11,5,24);mat.floor.color.set('#b9beb3');mat.floor.needsUpdate=true;
+mat.wall.map=surfaceTexture('#3b423d',23,4,18);mat.wall.color.set('#b6b9af');mat.wall.needsUpdate=true;
+mat.wall2.map=surfaceTexture('#50564e',37,3,5);mat.wall2.color.set('#b9b8a9');mat.wall2.needsUpdate=true;
+mat.metal.map=surfaceTexture('#39413d',51,3,3);mat.metal.color.set('#b3b5aa');mat.metal.needsUpdate=true;
+mat.rust.map=surfaceTexture('#503b30',71,2,4);mat.rust.color.set('#b6a18b');mat.rust.needsUpdate=true;
 const world=new THREE.Group(); scene.add(world);
 const colliders:THREE.Box3[]=[];
 function box(parent:THREE.Object3D,name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material,cast=false):THREE.Mesh{
@@ -210,6 +223,7 @@ function createCorridor():THREE.Group{
 const gate=createCorridor();
 const leftLeaf=gate.children[2] as THREE.Group;
 const rightLeaf=gate.children[3] as THREE.Group;
+collider(-3.75,5.3,1.45,.9);collider(-5.65,8.5,.85,1.5);
 const cardMesh=world.getObjectByName('maintenance access card') as THREE.Mesh;
 const cardGroup=cardMesh.parent!;
 
