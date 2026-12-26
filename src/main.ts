@@ -1,28 +1,31 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 
 type State = 'menu'|'descent'|'playing'|'paused'|'complete';
 const root=document.querySelector<HTMLDivElement>('#game');
 if(!root) throw new Error('Missing game root');
-root.innerHTML=`<canvas id="world"></canvas><section id="boot" class="boot"><div class="boot-mark">BLACKSITE <i>:</i> ECHO <span>/ 09</span></div><div class="boot-center"><small>ATRIUM 09 / CONTRACTOR INTAKE</small><h2>ESTABLISHING<br><em>SECURE CONNECTION</em></h2><div class="boot-track"><i></i></div><div class="boot-status">VERIFYING FACILITY ACCESS <span>09</span></div></div><div class="boot-foot"><span>CONTRACTOR ID // ETHAN COLE</span><span>ENCRYPTED SESSION</span></div></section><div class="grain"></div><div class="vignette"></div>
-<header class="hud"><b>BLACKSITE <i>:</i> ECHO</b><span>ATRIUM 09 / INTAKE CONCOURSE</span></header>
-<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Awaiting arrival at Atrium 09.</p></section>
+root.innerHTML=`<canvas id="world"></canvas><section id="boot" class="boot"><div class="boot-mark">BLACKSITE <i>:</i> ECHO <span>/ 09</span></div><div class="boot-center"><small>INTAKE CONCOURSE / CONTRACTOR ARRIVAL</small><h2>ESTABLISHING<br><em>SECURE CONNECTION</em></h2><div class="boot-track"><i></i></div><div class="boot-status">VERIFYING FACILITY ACCESS <span>09</span></div></div><div class="boot-foot"><span>CONTRACTOR ID // ETHAN COLE</span><span>ENCRYPTED SESSION</span></div></section><div class="grain"></div><div class="vignette"></div>
+<header class="hud"><b>BLACKSITE <i>:</i> ECHO</b><span>BLACKSITE-09 / INTAKE CONCOURSE</span></header>
+<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Awaiting arrival at the Intake Concourse.</p></section>
 <div id="crosshair"></div><div id="prompt"></div>
 <footer class="foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT <b>OFF</b></span><span id="battery">BATTERY 100%</span></footer>
 <section id="menu" class="screen menu"><div class="menu-shade"></div><div class="menu-top"><span>AXLIGHT / RESEARCH SYSTEMS</span><b>BLACKSITE <i>:</i> ECHO</b><small>BLACKSITE-09 / ACCESS RESTRICTED</small></div>
-<div class="menu-main"><div class="menu-kicker"><i></i> CONTRACTOR INTAKE // 23:47 LOCAL</div><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><div class="menu-location"><span>LOCATION <b>ATRIUM 09</b></span><span>ACCESS <b>CONTRACTOR / LEVEL 02</b></span></div><button id="begin">ACCEPT CONTRACT <b>↗</b></button><div class="controls">WASD MOVE <span>•</span> MOUSE LOOK <span>•</span> E INTERACT <span>•</span> SHIFT SPRINT <span>•</span> F FLASHLIGHT <span>•</span> &#96; PAUSE</div></div>
+<div class="menu-main"><div class="menu-kicker"><i></i> CONTRACTOR INTAKE // 23:47 LOCAL</div><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><div class="menu-location"><span>LOCATION <b>INTAKE CONCOURSE</b></span><span>ACCESS <b>CONTRACTOR / LEVEL 02</b></span></div><button id="begin">ACCEPT CONTRACT <b>↗</b></button><div class="controls">WASD MOVE <span>•</span> MOUSE LOOK <span>•</span> E INTERACT <span>•</span> SHIFT SPRINT <span>•</span> F FLASHLIGHT <span>•</span> &#96; PAUSE</div></div>
 <aside class="menu-dossier"><div class="dossier-top">FACILITY DIRECTORY <b>09 / 01</b></div><div class="dossier-number">09</div><div class="dossier-rule"></div><p>SUBLEVEL RESEARCH COMPLEX<br>REMOTE SITE / RESTRICTED ACCESS</p><div class="dossier-status"><i></i> CONTAINMENT STATUS <b>UNKNOWN</b></div></aside>
-<div class="menu-bottom"><span>CONTRACTOR: ETHAN COLE</span><span>INTAKE CONCOURSE / BLACKSITE-09</span><span>BUILD 03.0 / ATRIUM REDESIGN</span></div></section>
+<div class="menu-bottom"><span>CONTRACTOR: ETHAN COLE</span><span>BLACKSITE-09 / INTAKE CONCOURSE</span><span>BUILD 04.0 / REAL-WORLD LOBBY ASSETS</span></div></section>
 <section id="pause" class="screen pause hidden"><div class="pause-panel"><small>BLACKSITE-09 // SESSION SUSPENDED</small><h2>CONTRACT<br><em>ON HOLD</em></h2><p>The facility is still listening.</p><button id="resume">RESUME CONTRACT <b>↗</b></button><span>PRESS &#96; TO RETURN</span></div></section>
 <section id="complete" class="screen pause hidden"><div class="pause-panel"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED</em></h2><p>The access route beyond the Atrium is not on your maintenance map.</p><button id="continue">CONTINUE <b>↗</b></button></div></section>
 <div id="toast"></div><div id="dialogue" class="dialogue hidden"><small>ETHAN COLE</small><p id="line"></p></div>`;
 const $=<T extends HTMLElement>(s:string)=>{const e=root!.querySelector<T>(s);if(!e)throw Error('UI '+s);return e};
 const boot=$('#boot');let bootHidden=false;const menu=$('#menu'),pause=$('#pause'),complete=$('#complete'),objective=$('#objective'),prompt=$('#prompt'),toast=$('#toast'),dialogue=$('#dialogue'),line=$('#line');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#080d0d');scene.fog=new THREE.FogExp2('#101614',.021);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#080d0d');scene.fog=new THREE.FogExp2('#0b100e',.018);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,120);
 const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:true,powerPreference:'high-performance'});
 const mem=(navigator as Navigator&{deviceMemory?:number}).deviceMemory??4,low=mem<=4||(navigator.hardwareConcurrency||4)<=4;
-const QUALITY_LEVEL=7;renderer.setPixelRatio(Math.min((devicePixelRatio||1)*Math.min(QUALITY_LEVEL/5,1.5),2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=!low;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const QUALITY_LEVEL=7;renderer.setPixelRatio(Math.min((devicePixelRatio||1)*Math.min(QUALITY_LEVEL/5,1.5),2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!low;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.62;pmrem.dispose();
 const world=new THREE.Group();scene.add(world);
 const colliders:THREE.Box3[]=[];
 function texture(base:string,seed:number,scale:number):THREE.CanvasTexture{
@@ -198,7 +201,45 @@ box(monitor,'Maintenance monitor casing',0,0,0,.16,1.6,2.4,dark);
 box(monitor,'Maintenance monitor glass',.095,0,0,.035,1.38,2.12,smokedGlass);
 for(let i=0;i<6;i++)box(monitor,'Monitor data trace',.12,-.48+i*.18,0,.02,.025,1.55,tealLED);
 coll(9.6,-23.8,2.6,1.2);
-const player={x:0,z:21.2,yaw:0,pitch:0,stamina:100};
+const player={x:0,z:-6.4,yaw:Math.PI,pitch:0,stamina:100};
+const terminalPos=new THREE.Vector3(3.5,0,1.7),gatePosition=new THREE.Vector3(0,0,3.15);
+let lobbyReady=false;
+const beginButton=$('#begin') as HTMLButtonElement;beginButton.disabled=true;beginButton.innerHTML='LOADING FACILITY <b>…</b>';
+const lobbyLoader=new GLTFLoader();
+const lobbyStatus=boot.querySelector<HTMLElement>('.boot-status');if(lobbyStatus)lobbyStatus.innerHTML='LOADING INTAKE CONCOURSE <span>3D ASSETS</span>';
+lobbyLoader.load('https://cdn.3dassets.dev/assets/26326/v1/model.glb',gltf=>{
+ const lobby=gltf.scene;const bounds=new THREE.Box3().setFromObject(lobby);const centre=bounds.getCenter(new THREE.Vector3());lobby.position.x-=centre.x;lobby.position.z-=centre.z;lobby.position.y-=bounds.min.y;
+ lobby.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m instanceof THREE.MeshStandardMaterial){m.envMapIntensity=.78;m.color.multiplyScalar(.84);m.roughness=Math.max(.32,m.roughness)}}}});
+ scene.add(lobby);
+ for(const obj of [elevator,card,securityDesk,gate]){world.remove(obj);scene.add(obj)}
+ world.visible=false;colliders.splice(0,colliders.length);
+ elevator.scale.setScalar(.8);elevator.position.set(0,6,-6.4);elevator.rotation.y=Math.PI;
+ cardPos.set(-2.35,1.17,-2.55);card.position.set(cardPos.x,cardPos.y,cardPos.z);
+ securityDesk.scale.setScalar(.62);securityDesk.position.set(3.55,0,1.45);terminalPos.set(3.55,0,1.45);
+ gate.scale.setScalar(.55);gate.position.copy(gatePosition);
+ const gateFrame=new THREE.Group();scene.add(gateFrame);
+ box(gateFrame,'Intake security portal lintel',0,2.95,3.15,5.35,.32,.48,satin,true);
+ box(gateFrame,'Intake security portal left jamb',-2.55,1.5,3.15,.28,3,.48,satin,true);
+ box(gateFrame,'Intake security portal right jamb',2.55,1.5,3.15,.28,3,.48,satin,true);
+ box(gateFrame,'Intake security portal floor rail',0,.07,3.15,5.05,.14,.72,dark);
+ box(gateFrame,'Portal status strip',0,2.72,2.89,4.6,.045,.035,red);
+ const corridor=new THREE.Group();scene.add(corridor);
+ box(corridor,'Restricted wing floor',0,-.12,9.65,7.55,.24,13.1,polished);
+ box(corridor,'Restricted wing ceiling',0,4.18,9.65,7.55,.3,13.1,dark);
+ box(corridor,'Restricted wing left wall',-3.88,2,9.65,.28,4,13.1,architectural);
+ box(corridor,'Restricted wing right wall',3.88,2,9.65,.28,4,13.1,architectural);
+ box(corridor,'Restricted wing end wall',0,2,16.15,7.55,4,.3,architectural);
+ for(const z of [5.2,8.2,11.2,14.2]){box(corridor,'Wing ceiling beam',0,3.98,z,7.3,.18,.22,satin);box(corridor,'Wing ceiling diffuser',0,3.82,z,2.5,.045,.48,warmLED);lamp(0,3.5,z,0xd8c49e,1.7,8);for(const x of [-3.55,3.55])box(corridor,'Wing floor guide light',x,.03,z,.09,.045,.5,tealLED)}
+ for(const x of [-3.2,3.2]){box(corridor,'Wing red warning beacon',x,3.2,5.4,.16,.16,.16,red);lamp(x,3.0,5.4,0xc84b3d,.8,5,true)}
+ makeSign(corridor,'RESTRICTED WING / B',0,3.05,15.92,4.8,1.1,Math.PI);
+ colliders.push(new THREE.Box3(new THREE.Vector3(-4.05,.1,4.2),new THREE.Vector3(-3.65,4,16.2)));
+ colliders.push(new THREE.Box3(new THREE.Vector3(3.65,.1,4.2),new THREE.Vector3(4.05,4,16.2)));
+ colliders.push(new THREE.Box3(new THREE.Vector3(3.0,.1,.85),new THREE.Vector3(4.25,2.1,2.05)));
+ lamp(0,3.2,-.4,0xe0c89d,2.0,12);lamp(-4.8,2.8,1.7,0x9ac7bd,1.15,7);lamp(4.8,2.8,1.7,0x9ac7bd,1.15,7);
+ scene.fog=new THREE.FogExp2('#0b100e',.016);
+ lobbyReady=true;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';
+ if(lobbyStatus)lobbyStatus.innerHTML='INTAKE CONCOURSE READY <span>09</span>';
+},undefined,error=>{console.error('Lobby asset failed to load',error);lobbyReady=true;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';if(lobbyStatus)lobbyStatus.innerHTML='LOCAL FACILITY FALLBACK <span>READY</span>';notify('3D LOBBY UNAVAILABLE // FALLBACK ENVIRONMENT')});
 let state:State='menu',liftT=0,doors=0,gotCard=false,gateOpen=false,gateT=0,torch=false,battery=100,last=performance.now(),toastT=0,dialogueT=0;
 const held=new Set<string>();
 const flashlight=new THREE.SpotLight(0xe4f0e7,0,30,Math.PI/6,.65,1.2);scene.add(flashlight,flashlight.target);
@@ -229,14 +270,14 @@ ethanVoice.preload='auto';
 ethanVoice.addEventListener('ended',()=>{voiceActive=false;dialogueT=1.25;if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),1300)}});
 ethanVoice.addEventListener('error',()=>{voiceActive=false;dialogueT=dialogueReadTime(line.textContent||'');notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE');if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),dialogueT*1000+300)}});
 
-function begin(){initGameAudio();setState('descent');sound('ambience',.25,true);const intro='Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.';pendingDialogue=null;line.textContent=intro;dialogue.classList.remove('hidden');dialogueT=0;ethanVoice.currentTime=0;voiceActive=true;void ethanVoice.play().catch(()=>{voiceActive=false;dialogueT=dialogueReadTime(intro);notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE')});objective.textContent='Descending to the Atrium 09 intake concourse.'}
+function begin(){if(!lobbyReady)return;initGameAudio();player.x=0;player.z=elevator.position.z;player.yaw=Math.PI;setState('descent');sound('ambience',.25,true);const intro='Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.';pendingDialogue=null;line.textContent=intro;dialogue.classList.remove('hidden');dialogueT=0;ethanVoice.currentTime=0;voiceActive=true;void ethanVoice.play().catch(()=>{voiceActive=false;dialogueT=dialogueReadTime(intro);notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE')});objective.textContent='Descending to the Intake Concourse.'}
 function resume(){setState('playing');try{renderer.domElement.requestPointerLock?.()}catch{}}
 renderer.domElement.addEventListener('click',()=>{if(state==='playing')try{renderer.domElement.requestPointerLock?.()}catch{}});
 $('#begin').addEventListener('click',begin);$('#resume').addEventListener('click',resume);
 $('#continue').addEventListener('click',()=>{setState('playing');notify('RESEARCH SECTOR B // ACCESS ROUTE OPEN')});
-function blocked(x:number,z:number){if(x< -13.7||x>13.7||z>24.3||z< -43.7)return true;for(const b of colliders){const q=new THREE.Box3(new THREE.Vector3(x-.29,.1,z-.29),new THREE.Vector3(x+.29,1.9,z+.29));if(q.intersectsBox(b))return true}return false}
-function interact(){if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.35){gotCard=true;card.visible=false;objective.textContent='Present your credential at the Atrium security portal.';notify('MAINTENANCE CREDENTIAL ACQUIRED');sound('door',.4);say('Maintenance access. Finally, something in this place works.');return}
- if(Math.hypot(player.x-9.6,player.z+23.8)<2.8){if(!gotCard){notify('ACCESS DENIED // CREDENTIAL REQUIRED');return}gateOpen=true;objective.textContent='Proceed through the security bulkhead into the restricted wing.';notify('SECURITY BULKHEAD RELEASED');sound('door',.6);say('That is not on the floor plan.');return}notify('NOTHING WITHIN REACH')}
+function blocked(x:number,z:number){if(x< -6.15||x>6.15||z>16.7||z< -7.55)return true;if(!gateOpen&&z>gatePosition.z-.32&&z<gatePosition.z+.32&&Math.abs(x-gatePosition.x)<2.55)return true;for(const b of colliders){const q=new THREE.Box3(new THREE.Vector3(x-.29,.1,z-.29),new THREE.Vector3(x+.29,1.9,z+.29));if(q.intersectsBox(b))return true}return false}
+function interact(){if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.35){gotCard=true;card.visible=false;objective.textContent='Present your credential at the Intake Concourse security portal.';notify('MAINTENANCE CREDENTIAL ACQUIRED');sound('door',.4);say('Maintenance access. Finally, something in this place works.');return}
+ if(Math.hypot(player.x-terminalPos.x,player.z-terminalPos.z)<2.8){if(!gotCard){notify('ACCESS DENIED // CREDENTIAL REQUIRED');return}gateOpen=true;objective.textContent='Proceed through the security bulkhead into the restricted wing.';notify('SECURITY BULKHEAD RELEASED');sound('door',.6);say('That is not on the floor plan.');return}notify('NOTHING WITHIN REACH')}
 function key(e:KeyboardEvent){const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();held.add(k);if(e.repeat)return;if(k==='Backquote'){if(state==='playing')setState('paused');else if(state==='paused')resume();return}if(state!=='playing')return;if(k==='KeyF'){torch=!torch;$('#torch').innerHTML='FLASHLIGHT <b>'+(torch?'ON':'OFF')+'</b>';notify(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF')}if(k==='KeyE')interact()}
 window.addEventListener('keydown',key);window.addEventListener('keyup',e=>held.delete(e.code));window.addEventListener('blur',()=>{held.clear();stopSteps();lastMouseX=null;lastMouseY=null});
 let lastMouseX:number|null=null,lastMouseY:number|null=null;
@@ -244,10 +285,10 @@ document.addEventListener('pointermove',e=>{if(state!=='playing')return;let dx=0
 document.addEventListener('pointerlockchange',()=>{lastMouseX=null;lastMouseY=null});
 function updatePlayer(dt:number){const f=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'));const s=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'));const moving=!!(f||s),run=moving&&(held.has('ShiftLeft')||held.has('ShiftRight'))&&player.stamina>0;if(run)player.stamina=Math.max(0,player.stamina-dt*23);else player.stamina=Math.min(100,player.stamina+dt*15);const v=run?5.3:3.45;const d=new THREE.Vector3(s,0,-f);if(d.lengthSq())d.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw);const nx=player.x+d.x*v*dt,nz=player.z+d.z*v*dt;if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;if(moving){stepClock-=dt;if(stepClock<=0){playFootstep(run);stepClock=run?.31:.48}}else stopSteps();camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);camera.updateMatrixWorld();camera.getWorldPosition(flashlight.position);camera.getWorldDirection(new THREE.Vector3()).normalize();const dir=new THREE.Vector3();camera.getWorldDirection(dir);flashlight.target.position.copy(flashlight.position).addScaledVector(dir,17);fill.position.copy(flashlight.position).addScaledVector(dir,1.2);if(torch){battery=Math.max(0,battery-dt*.2);flashlight.intensity=battery>0?260:0;fill.intensity=battery>0?4:0;if(!battery){torch=false;notify('FLASHLIGHT BATTERY DEPLETED')}}else{flashlight.intensity=0;fill.intensity=0}$('#battery').textContent='BATTERY '+Math.round(battery)+'%'}
 function frame(now:number){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;const t=now*.001;
- if(state==='descent'){liftT=Math.min(1,liftT+dt/7.5);elevator.position.y=6*(1-THREE.MathUtils.smoothstep(liftT,0,1));camera.position.set(0,elevator.position.y+1.72,21.2);camera.rotation.set(0,0,0);if(liftT>.94){doors=THREE.MathUtils.damp(doors,1,1.6,dt);lDoor.position.x=-.72-doors*1.35;rDoor.position.x=.72+doors*1.35}if(liftT>=1&&doors>.96){setState('playing');player.z=21.2;camera.position.set(0,1.72,21.2);objective.textContent='Exit the elevator and inspect the Atrium 09 reception.';say('The access plans said the service lift stopped two levels above this.');}}
- if(state==='playing'){updatePlayer(dt);if(gateOpen){gateT=THREE.MathUtils.damp(gateT,1,1.5,dt);gL.position.x=-1.65-gateT*3;gR.position.x=1.65+gateT*3;if(gateT>.96&&player.z< -42){setState('complete');document.exitPointerLock?.()}}if(player.z<12&&objective.textContent.startsWith('Exit the elevator'))objective.textContent='Retrieve your maintenance credential from reception.';if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.3){prompt.textContent='[ E ]  PICK UP MAINTENANCE CREDENTIAL';prompt.classList.add('show')}else if(Math.hypot(player.x-9.6,player.z+23.8)<2.6){prompt.textContent=gotCard?'[ E ]  UNLOCK SECURITY PORTAL':'[ E ]  ACCESS DENIED';prompt.classList.add('show')}else prompt.classList.remove('show')}
+ if(state==='descent'){liftT=Math.min(1,liftT+dt/7.5);elevator.position.y=6*(1-THREE.MathUtils.smoothstep(liftT,0,1));camera.position.set(0,elevator.position.y+1.72,elevator.position.z);camera.rotation.set(0,Math.PI,0);if(liftT>.94){doors=THREE.MathUtils.damp(doors,1,1.6,dt);lDoor.position.x=-.72-doors*1.35;rDoor.position.x=.72+doors*1.35}if(liftT>=1&&doors>.96){setState('playing');player.z=elevator.position.z;player.yaw=Math.PI;camera.position.set(0,1.72,elevator.position.z);camera.rotation.set(0,Math.PI,0);objective.textContent='Exit the elevator and inspect the Intake Concourse reception.';say('The access plans said the service lift stopped two levels above this.');}}
+ if(state==='playing'){updatePlayer(dt);if(gateOpen){gateT=THREE.MathUtils.damp(gateT,1,1.5,dt);gL.position.x=-2.05-gateT*3.2;gR.position.x=2.05+gateT*3.2;if(gateT>.96&&player.z>14.1){setState('complete');document.exitPointerLock?.()}}if(player.z> -5.5&&objective.textContent.startsWith('Exit the elevator'))objective.textContent='Retrieve your maintenance credential from reception.';if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.3){prompt.textContent='[ E ]  PICK UP MAINTENANCE CREDENTIAL';prompt.classList.add('show')}else if(Math.hypot(player.x-terminalPos.x,player.z-terminalPos.z)<2.6){prompt.textContent=gotCard?'[ E ]  UNLOCK SECURITY PORTAL':'[ E ]  ACCESS DENIED';prompt.classList.add('show')}else prompt.classList.remove('show')}
  for(let i=0;i<lamps.length;i++){const l=lamps[i];if(l.userData.blink){const p=Math.sin(t*7+l.userData.phase);const dropout=Math.sin(t*2.3+l.userData.phase*2)>.94?.08:1;l.intensity=l.userData.base*(.7+.3*p)*dropout}}
- if(!bootHidden){bootHidden=true;window.setTimeout(()=>boot.classList.add('boot-out'),650)}if(toastT>0){toastT-=dt;if(toastT<=0)hideToast()}if(dialogueT>0){dialogueT-=dt;if(dialogueT<=0)dialogue.classList.add('hidden')}
+ if(!bootHidden&&lobbyReady){bootHidden=true;window.setTimeout(()=>boot.classList.add('boot-out'),450)}if(toastT>0){toastT-=dt;if(toastT<=0)hideToast()}if(dialogueT>0){dialogueT-=dt;if(dialogueT<=0)dialogue.classList.add('hidden')}
  renderer.render(scene,camera)}
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min((devicePixelRatio||1)*Math.min(QUALITY_LEVEL/5,1.5),2))});
 requestAnimationFrame(frame);
