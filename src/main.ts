@@ -12,7 +12,7 @@ root.innerHTML=`
 <footer class="foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT <b>OFF</b></span><span id="battery">BATTERY 100%</span></footer>
 <section id="menu" class="screen menu">
  <div class="menu-shade"></div><div class="menu-top"><span>AXLIGHT INDUSTRIES</span><b>BLACKSITE <i>:</i> ECHO</b><small>FACILITY 09 // RESTRICTED</small></div>
- <div class="menu-copy"><small>AN ATMOSPHERIC SURVIVAL HORROR EXPERIENCE</small><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><button id="begin">START NIGHT SHIFT <b>↗</b></button><div class="controls">WASD MOVE <span>•</span> MOUSE LOOK <span>•</span> E INTERACT <span>•</span> SHIFT SPRINT <span>•</span> F FLASHLIGHT <span>•</span> ` PAUSE</div></div>
+ <div class="menu-copy"><small>AN ATMOSPHERIC SURVIVAL HORROR EXPERIENCE</small><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><button id="begin">START NIGHT SHIFT <b>↗</b></button><div class="controls">WASD MOVE <span>•</span> MOUSE LOOK <span>•</span> E INTERACT <span>•</span> SHIFT SPRINT <span>•</span> F FLASHLIGHT <span>•</span> &#96; PAUSE</div></div>
  <div class="menu-stamp"><b>09</b><span>CONTAINMENT STATUS<br><i>UNVERIFIED</i></span></div>
  <div class="menu-bottom"><span>EMPLOYEE: ETHAN COLE</span><span>SHIFT 01 — 23:47</span><span>BUILD 02.0 / INTERNAL PROTOTYPE</span></div>
 </section>
