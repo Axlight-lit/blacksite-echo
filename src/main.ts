@@ -1,285 +1,70 @@
 import * as THREE from 'three';
 import './style.css';
-
-type State = 'menu'|'descent'|'playing'|'paused'|'complete';
-const root=document.querySelector<HTMLDivElement>('#game');
-if(!root) throw new Error('Missing game root');
-root.innerHTML=`<canvas id="world"></canvas><section id="boot" class="boot"><div class="boot-mark">BLACKSITE <i>:</i> ECHO <span>/ 09</span></div><div class="boot-center"><small>INTAKE CONCOURSE / CONTRACTOR ARRIVAL</small><h2>ESTABLISHING<br><em>SECURE CONNECTION</em></h2><div class="boot-track"><i></i></div><div class="boot-status">VERIFYING FACILITY ACCESS <span>09</span></div></div><div class="boot-foot"><span>CONTRACTOR ID // ETHAN COLE</span><span>ENCRYPTED SESSION</span></div></section><div class="grain"></div><div class="vignette"></div>
-<header class="hud"><b>BLACKSITE <i>:</i> ECHO</b><span>BLACKSITE-09 / INTAKE CONCOURSE</span></header>
-<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Awaiting arrival at the Intake Concourse.</p></section>
-<div id="crosshair"></div><div id="prompt"></div>
-<footer class="foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT <b>OFF</b></span><span id="battery">BATTERY 100%</span></footer>
-<section id="menu" class="screen menu"><div class="menu-shade"></div><div class="menu-top"><span>AXLIGHT / RESEARCH SYSTEMS</span><b>BLACKSITE <i>:</i> ECHO</b><small>BLACKSITE-09 / ACCESS RESTRICTED</small></div>
-<div class="menu-main"><div class="menu-kicker"><i></i> CONTRACTOR INTAKE // 23:47 LOCAL</div><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><div class="menu-location"><span>LOCATION <b>INTAKE CONCOURSE</b></span><span>ACCESS <b>CONTRACTOR / LEVEL 02</b></span></div><button id="begin">ACCEPT CONTRACT <b>↗</b></button><div class="controls">WASD MOVE <span>•</span> MOUSE LOOK <span>•</span> E INTERACT <span>•</span> SHIFT SPRINT <span>•</span> F FLASHLIGHT <span>•</span> &#96; PAUSE</div></div>
-<aside class="menu-dossier"><div class="dossier-top">FACILITY DIRECTORY <b>09 / 01</b></div><div class="dossier-number">09</div><div class="dossier-rule"></div><p>SUBLEVEL RESEARCH COMPLEX<br>REMOTE SITE / RESTRICTED ACCESS</p><div class="dossier-status"><i></i> CONTAINMENT STATUS <b>UNKNOWN</b></div></aside>
-<div class="menu-bottom"><span>CONTRACTOR: ETHAN COLE</span><span>BLACKSITE-09 / INTAKE CONCOURSE</span><span>BUILD 04.1 / LOW-LIGHT FACILITY</span></div></section>
-<section id="pause" class="screen pause hidden"><div class="pause-panel"><small>BLACKSITE-09 // SESSION SUSPENDED</small><h2>CONTRACT<br><em>ON HOLD</em></h2><p>The facility is still listening.</p><button id="resume">RESUME CONTRACT <b>↗</b></button><span>PRESS &#96; TO RETURN</span></div></section>
-<section id="complete" class="screen pause hidden"><div class="pause-panel"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED</em></h2><p>The access route beyond the Intake Concourse is not on your maintenance map.</p><button id="continue">CONTINUE <b>↗</b></button></div></section>
-<div id="toast"></div><div id="dialogue" class="dialogue hidden"><small>ETHAN COLE</small><p id="line"></p></div>`;
-const $=<T extends HTMLElement>(s:string)=>{const e=root!.querySelector<T>(s);if(!e)throw Error('UI '+s);return e};
-const boot=$('#boot');let bootHidden=false;const menu=$('#menu'),pause=$('#pause'),complete=$('#complete'),objective=$('#objective'),prompt=$('#prompt'),toast=$('#toast'),dialogue=$('#dialogue'),line=$('#line');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#080d0d');scene.fog=new THREE.FogExp2('#0b100e',.018);
-const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.08,120);
-const mem=(navigator as Navigator&{deviceMemory?:number}).deviceMemory??4,low=mem<=4||(navigator.hardwareConcurrency||4)<=4;
+type Mode='menu'|'descent'|'playing'|'paused'|'ended';
+const root=document.querySelector<HTMLDivElement>('#game');if(!root)throw Error('Missing game root');
+root.innerHTML=`<canvas id="world"></canvas><div class="grain"></div><div class="vignette"></div>
+<header class="brand">BLACKSITE <i>:</i> ECHO <span>BLACKSITE-09 / SUBLEVEL INTAKE</span></header>
+<section id="menu" class="screen menu"><div class="menu-copy"><small> A CONTRACTOR'S FIRST NIGHT / BLACKSITE-09</small><h1>BLACKSITE<br><em>ECHO</em></h1><p>Some jobs aren't worth the money.</p><div class="meta">LOCATION <b>BLACKSITE-09</b>　　ASSIGNMENT <b>MAINTENANCE CONTRACT</b></div><button id="start">BEGIN DESCENT <b>↗</b></button><label>WASD MOVE · MOUSE LOOK · E INTERACT · SHIFT SPRINT · F FLASHLIGHT · \` PAUSE</label></div><aside>09<hr>REMOTE RESEARCH COMPLEX<br>ACCESS RESTRICTED<br>CONTAINMENT STATUS: UNKNOWN</aside><footer>ETHAN COLE / CONTRACTOR <span>AXLIGHT INTERACTIVE</span></footer></section>
+<section id="pause" class="screen modal hidden"><div class="panel"><small>BLACKSITE-09 / SESSION SUSPENDED</small><h2>CONTRACT<br><em>ON HOLD</em></h2><p>The facility is still listening.</p><button id="resume">RESUME CONTRACT <b>↗</b></button></div></section>
+<section id="end" class="screen modal hidden"><div class="panel"><small>ACCESS CONTROL / BLACKSITE-09</small><h2>ROUTE<br><em>UNSEALED</em></h2><p>The corridor beyond the security door is not listed on your work order.</p><button id="again">RETURN TO TITLE <b>↗</b></button></div></section>
+<div class="hud"><div><small>ACTIVE ASSIGNMENT</small><p id="objective">Awaiting elevator arrival.</p></div><span id="status">FLASHLIGHT OFF</span></div><div id="crosshair"></div><div id="prompt"></div><div id="subtitle"></div><div id="toast"></div>`;
+const $=<T extends HTMLElement>(s:string)=>{const e=root!.querySelector<T>(s);if(!e)throw Error(s);return e};
+const menu=$('#menu'),pause=$('#pause'),end=$('#end'),objective=$('#objective'),prompt=$('#prompt');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#090f0d');scene.fog=new THREE.FogExp2('#090f0d',.022);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,100);
 const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:false,powerPreference:'high-performance'});
-const renderScale=low?0.82:Math.min(devicePixelRatio||1,1.2);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.78;renderer.shadowMap.enabled=false;
+const memory=(navigator as Navigator&{deviceMemory?:number}).deviceMemory??4,scale=memory<=4?Math.min(devicePixelRatio,.9):Math.min(devicePixelRatio,1.25);
+renderer.setPixelRatio(scale);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const world=new THREE.Group();scene.add(world);
-const colliders:THREE.Box3[]=[];
-function texture(base:string,seed:number,scale:number):THREE.CanvasTexture{
- const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d')!;x.fillStyle=base;x.fillRect(0,0,512,512);
- let n=seed;const r=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
- for(let i=0;i<14000;i++){const a=r();x.fillStyle=a>.5?'rgba(5,9,8,.10)':'rgba(210,213,196,.055)';const s=1+r()*5;x.fillRect(r()*512,r()*512,s,s)}
- for(let i=0;i<55;i++){x.strokeStyle='rgba(10,15,13,.12)';x.lineWidth=1+r()*3;x.beginPath();let px=r()*512,py=r()*512;x.moveTo(px,py);for(let j=0;j<6;j++){px+=r()*40-20;py+=r()*40-20;x.lineTo(px,py)}x.stroke()}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(scale,scale);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
-}
-const concreteTex=texture('#424943',11,4);const concrete=new THREE.MeshStandardMaterial({color:'#b7b9ad',map:concreteTex,bumpMap:concreteTex,bumpScale:.075,roughness:.97});
-const floorTex=texture('#353c38',19,5);const floorMat=new THREE.MeshStandardMaterial({color:'#b6b8ae',map:floorTex,bumpMap:floorTex,bumpScale:.045,roughness:.92});
-const paintTex=texture('#444c46',29,3);const paint=new THREE.MeshStandardMaterial({color:'#aeb3a9',map:paintTex,bumpMap:paintTex,bumpScale:.035,roughness:.88});
-const metalTex=texture('#353d39',41,3);const metal=new THREE.MeshStandardMaterial({color:'#a6aaa0',map:metalTex,bumpMap:metalTex,bumpScale:.018,roughness:.48,metalness:.68});
-const dark=new THREE.MeshStandardMaterial({color:'#171d1a',roughness:.72,metalness:.25});
-const rust=new THREE.MeshStandardMaterial({color:'#79513c',map:texture('#4b3328',53,2),roughness:.95});
-const rubber=new THREE.MeshStandardMaterial({color:'#090d0c',roughness:1});
-const red=new THREE.MeshStandardMaterial({color:'#782e27',emissive:'#8e2119',emissiveIntensity:1.2});
-const amber=new THREE.MeshStandardMaterial({color:'#c58d43',emissive:'#8d4c17',emissiveIntensity:.8});
-const glass=new THREE.MeshPhysicalMaterial({color:'#43594f',roughness:.18,transparent:true,opacity:.22,metalness:.25});
-const white=new THREE.MeshStandardMaterial({color:'#d4ddd3',emissive:'#b8d3c1',emissiveIntensity:1.1});
-function box(p:THREE.Object3D,n:string,x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material,cast=false){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.name=n;o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o}
-function cyl(p:THREE.Object3D,n:string,x:number,y:number,z:number,r:number,len:number,m:THREE.Material,axis:'x'|'y'|'z'='x'){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,16),m);o.name=n;o.rotation[axis==='x'?'z':axis==='z'?'x':'y']=axis==='y'?0:Math.PI/2;o.position.set(x,y,z);p.add(o);return o}
-function coll(x:number,z:number,w:number,d:number){colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,2.2,z+d/2)))}
-scene.add(new THREE.HemisphereLight(0x68756c,0x090c0a,.14));scene.add(new THREE.AmbientLight(0x536057,.045));
-const lamps:THREE.PointLight[]=[];
-function lamp(x:number,y:number,z:number,color:number,intensity:number,range:number,blink=false){const l=new THREE.PointLight(color,intensity,range,2);l.position.set(x,y,z);l.userData={blink,base:intensity,phase:Math.random()*6};scene.add(l);lamps.push(l);return l}
-// ATRIUM 09 — a new arrival concourse, replacing the old maintenance corridor.
-scene.fog=new THREE.FogExp2('#050807',.042);
-const polished=new THREE.MeshStandardMaterial({color:'#aeb8b0',map:floorTex,bumpMap:floorTex,bumpScale:.016,roughness:.28,metalness:.2});
-const architectural=new THREE.MeshStandardMaterial({color:'#929d96',map:concreteTex,bumpMap:concreteTex,bumpScale:.04,roughness:.76});
-const satin=new THREE.MeshStandardMaterial({color:'#8a9992',map:metalTex,bumpMap:metalTex,bumpScale:.012,roughness:.26,metalness:.84});
-const smokedGlass=new THREE.MeshPhysicalMaterial({color:'#18302d',roughness:.12,metalness:.35,transparent:true,opacity:.38,clearcoat:1,clearcoatRoughness:.08});
-const warmLED=new THREE.MeshStandardMaterial({color:'#e6d3ad',emissive:'#d5a66c',emissiveIntensity:1.4});
-const tealLED=new THREE.MeshStandardMaterial({color:'#9ac7bd',emissive:'#3f9f96',emissiveIntensity:1.2});
-scene.add(new THREE.HemisphereLight(0x52645d,0x080b09,.16));
-const keyLight=new THREE.DirectionalLight(0x87958b,.12);keyLight.position.set(-8,14,9);scene.add(keyLight);
-const fillLight=new THREE.DirectionalLight(0x31443f,.08);fillLight.position.set(9,8,-18);scene.add(fillLight);
-box(world,'Atrium stone floor',0,-.22,-5,30.2,.44,62,polished);
-box(world,'Atrium ceiling',0,12.3,-5,30.2,.5,62,dark);
-box(world,'Atrium north wall',0,6,-35.8,30.2,12.4,.7,architectural);
-box(world,'Atrium west wall',-15.25,6,-5,.7,12.4,62,architectural);
-box(world,'Atrium east wall',15.25,6,-5,.7,12.4,62,architectural);
-box(world,'Elevator return wall',0,6,25.2,30.2,12.4,.7,architectural);
-for(const x of [-14.65,14.65])for(const z of [-31,-23,-15,-7,1,9,17]){
- box(world,'Atrium structural pier',x,6,z,.72,12,.9,satin,true);
- box(world,'Pier base collar',x,.42,z,1.02,.72,1.16,dark);
- box(world,'Pier crown collar',x,11.25,z,1.04,.5,1.18,satin);
-}
-for(const z of [-32,-24,-16,-8,0,8,16]){
- box(world,'Ceiling cross beam',0,11.7,z,29.4,.36,.42,satin);
- box(world,'Beam light channel',0,11.48,z,20,.045,.07,tealLED);
-}
-for(const x of [-12,-8,-4,0,4,8,12])box(world,'Roof rib',x,12,-5,.16,.24,60,satin);
-for(const z of [-28,-20,-12,-4,4,12,20]){
- box(world,'Floor brass inlay',0,.012,z,28.2,.025,.035,amber);
- for(const x of [-13.5,13.5])box(world,'Floor guide light',x,.02,z,.12,.035,.55,tealLED);
-}
-for(const side of [-1,1]){
- const x=side*14.84;
- for(let z=-29;z<=19;z+=6){
-  box(world,'Atrium glass bay',x,6,z,.08,8.8,5.65,smokedGlass);
-  box(world,'Window vertical mullion',x-side*.06,6,z-2.82,.14,9.2,.14,satin);
-  box(world,'Window vertical mullion',x-side*.06,6,z+2.82,.14,9.2,.14,satin);
-  box(world,'Window transom',x-side*.06,6,z,.16,.12,5.6,satin);
- }
- box(world,'Mezzanine balcony slab',side*10.2,6.45,-5,8.8,.42,54,dark);
- box(world,'Mezzanine fascia',side*10.2,6.12,-5,8.8,.3,54,satin);
- for(let z=-30;z<=20;z+=1.2)box(world,'Balcony glass baluster',side*6.05,7.05,z,.055,1.25,.055,smokedGlass);
- box(world,'Balcony top rail',side*6.05,7.72,-5,.18,.12,54,satin);
- for(const z of [-28,-12,4,18])box(world,'Mezzanine support',side*10.2,3.2,z,.42,6,.42,satin,true);
-}
-for(const z of [-30,-18,-6,6,18]){
- box(world,'Atrium light housing',0,11.35,z,7.8,.18,1.15,dark);
- box(world,'Atrium light diffuser',0,11.23,z,6.6,.055,.72,warmLED);
- lamp(0,10.9,z,0xe5c99b,3.6,17);
-}
-for(const x of [-11,11]){box(world,'Column uplight',x,.06,-5,.7,.08,1.2,tealLED);lamp(x,.7,-5,0x69b9ae,1.1,7)}
-function makeSign(parent:THREE.Object3D,text:string,x:number,y:number,z:number,w:number,h:number,rot=0){
- const c=document.createElement('canvas');c.width=1024;c.height=384;const q=c.getContext('2d')!;
- q.fillStyle='#101b1a';q.fillRect(0,0,1024,384);q.fillStyle='#b64d3e';q.fillRect(42,48,12,288);
- q.fillStyle='#dce6dd';q.font='700 76px Arial';q.fillText(text,88,165);
- q.fillStyle='#8ca29a';q.font='28px monospace';q.fillText('BLACKSITE-09  /  RESTRICTED FACILITY',90,235);
- const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
- m.position.set(x,y,z);m.rotation.y=rot;parent.add(m);return m;
-}
-makeSign(world,'ATRIUM 09  /  INTAKE',0,9.15,-35.36,13,4.9);
-makeSign(world,'SECURITY & ACCESS',14.78,8.6,-22,6.8,2.4,-Math.PI/2);
-const reception=new THREE.Group();reception.position.set(-4.2,0,-5.1);world.add(reception);
-box(reception,'Reception desk plinth',0,.48,0,8.2,.96,2.25,dark,true);
-box(reception,'Reception brushed fascia',0,.88,-1.13,8.1,.52,.08,satin);
-box(reception,'Reception glass band',0,.9,-1.19,7.7,.22,.035,smokedGlass);
-box(reception,'Reception stone counter',0,1.16,0,8.5,.2,2.48,polished,true);
-box(reception,'Reception brass edge',0,1.27,-1.22,8.48,.035,.055,amber);
-box(reception,'Reception logo plate',0,.9,-1.235,2.7,.24,.025,dark);
-makeSign(reception,'BLACKSITE  /  09',0,.91,-1.26,2.45,.58);
-for(const x of [-2.6,0,2.6]){
- box(reception,'Reception workstation',x,1.48,.35,1.12,.08,.7,dark);
- box(reception,'Reception display',x,1.91,.55,.95,.8,.08,dark);
- box(reception,'Reception display glass',x,1.92,.495,.82,.62,.025,tealLED);
-}
-const cardPos=new THREE.Vector3(-6.85,1.31,-4.55);
-const card=new THREE.Group();card.position.set(cardPos.x,cardPos.y,cardPos.z);card.rotation.y=-.18;world.add(card);
-const cardShape=new THREE.Shape();const cw=.47,ch=.29,cr=.055;
-cardShape.moveTo(-cw+cr,-ch);cardShape.lineTo(cw-cr,-ch);cardShape.quadraticCurveTo(cw,-ch,cw,-ch+cr);cardShape.lineTo(cw,ch-cr);cardShape.quadraticCurveTo(cw,ch,cw-cr,ch);cardShape.lineTo(-cw+cr,ch);cardShape.quadraticCurveTo(-cw,ch,-cw,ch-cr);cardShape.lineTo(-cw,-ch+cr);cardShape.quadraticCurveTo(-cw,-ch,-cw+cr,-ch);
-const cardBody=new THREE.Mesh(new THREE.ExtrudeGeometry(cardShape,{depth:.035,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.009,bevelThickness:.008}),new THREE.MeshStandardMaterial({color:'#d9dfd6',roughness:.34,metalness:.16}));
-cardBody.rotation.x=-Math.PI/2;cardBody.castShadow=true;card.add(cardBody);
-const cardCanvas=document.createElement('canvas');cardCanvas.width=768;cardCanvas.height=480;const cc=cardCanvas.getContext('2d')!;
-cc.fillStyle='#d9dfd6';cc.fillRect(0,0,768,480);cc.fillStyle='#172421';cc.fillRect(0,0,768,118);cc.fillStyle='#dce8df';cc.font='bold 46px Arial';cc.fillText('BLACKSITE 09',36,74);
-cc.fillStyle='#a94b3d';cc.fillRect(36,145,12,260);cc.fillStyle='#273632';cc.font='bold 34px Arial';cc.fillText('ETHAN COLE',72,205);
-cc.fillStyle='#586b63';cc.font='24px monospace';cc.fillText('CONTRACTOR / MAINTENANCE',72,252);cc.fillText('ACCESS LEVEL 02',72,295);cc.fillText('ID 09-442-A',72,340);
-cc.fillStyle='#c2a66f';cc.fillRect(585,170,132,96);cc.strokeStyle='#8b754d';cc.lineWidth=5;for(let i=0;i<3;i++)cc.strokeRect(600+i*35,185,25,65);
-cc.fillStyle='#1a2824';cc.fillRect(72,374,300,7);cc.fillStyle='#7f9289';cc.font='18px monospace';cc.fillText('PROPERTY OF BLACKSITE-09',72,430);
-const cardTex=new THREE.CanvasTexture(cardCanvas);cardTex.colorSpace=THREE.SRGBColorSpace;
-const cardFace=new THREE.Mesh(new THREE.PlaneGeometry(.91,.55),new THREE.MeshStandardMaterial({map:cardTex,roughness:.55,metalness:.08}));
-cardFace.rotation.x=-Math.PI/2;cardFace.position.y=.045;card.add(cardFace);
-const cardChip=new THREE.Mesh(new THREE.BoxGeometry(.14,.009,.09),new THREE.MeshStandardMaterial({color:'#bca36f',metalness:.82,roughness:.25}));
-cardChip.position.set(.29,.048,-.1);card.add(cardChip);
-colliders.push(new THREE.Box3(new THREE.Vector3(-8.5,0,-6.4),new THREE.Vector3(.1,2.2,-3.85)));
-function makeSeat(x:number,z:number){
- const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
- box(g,'Waiting seat cushion',0,.58,0,1.05,.2,.92,dark);
- box(g,'Waiting seat back',0,1.08,-.38,1.05,.95,.18,satin);
- for(const sx of [-.4,.4])for(const sz of [-.32,.32])box(g,'Waiting seat leg',sx,.27,sz,.07,.54,.07,satin);
- box(g,'Seat upholstery',0,.7,0,.94,.06,.8,new THREE.MeshStandardMaterial({color:'#344641',roughness:.8}));
-}
-for(const z of [-11,-14,-17]){makeSeat(8.8,z);makeSeat(11.3,z)}
-for(const [x,z] of [[-12,-9],[12,-9],[-12,10],[12,10]] as const){
- box(world,'Stone planter',x,.45,z,2.2,.9,2.2,dark);
- for(let i=0;i<5;i++){const stem=cyl(world,'Dry plant stem',x+(i-2)*.18,1.45,z+(i%2)*.16,.035,1.2,rust,'y');stem.rotation.z=(i-2)*.12;const leaf=box(world,'Dry leaf',x+(i-2)*.2,2.05,z+(i%2)*.16,.12,.65,.12,paint);leaf.rotation.z=(i-2)*.22}
-}
-const securityDesk=new THREE.Group();securityDesk.position.set(9.6,0,-23.8);world.add(securityDesk);
-box(securityDesk,'Security plinth',0,.58,0,2.5,1.16,1.15,dark,true);
-box(securityDesk,'Security console top',0,1.2,0,2.7,.16,1.3,satin);
-box(securityDesk,'Security console screen',0,1.82,-.12,1.8,1.05,.09,dark);
-box(securityDesk,'Security console display',0,1.84,-.18,1.58,.82,.025,red);
-lamp(9.6,2.3,-23.2,0xc84b3d,1.6,6);
-box(world,'Security portal frame',0,3,-27.1,9.2,6,.8,satin);
-box(world,'Security portal inner trim',0,3,-26.65,8.3,5.25,.12,dark);
-const gate=new THREE.Group();gate.position.set(0,0,-26.35);world.add(gate);
-const gL=new THREE.Group(),gR=new THREE.Group();gL.position.x=-2.05;gR.position.x=2.05;gate.add(gL,gR);
-for(const [g,sgn] of [[gL,-1],[gR,1]] as const){
- box(g,'Security bulkhead leaf',0,2.55,0,4.05,5.05,.34,paint,true);
- box(g,'Bulkhead central inset',0,2.55,.19,3.55,4.5,.055,dark);
- box(g,'Bulkhead status strip',sgn*1.62,2.55,.235,.055,4.1,.035,red);
- for(let y=.5;y<4.8;y+=.62)box(g,'Bulkhead reinforcement rib',sgn*1.28,y,.25,.06,.09,.05,satin);
-}
-box(world,'Gate floor threshold',0,.08,-26.3,8.2,.16,1.1,satin);
-for(const side of [-1,1]){box(world,'Gate side wall',side*5.3,3,-26.5,1,6,1.1,architectural);lamp(side*4.65,4.5,-25.8,0x69b9ae,.65,4)}
-box(world,'Beyond portal floor',0,-.15,-35.4,11,.3,18,floorMat);
-box(world,'Beyond portal left wall',-5.7,2.5,-35.4,.4,5,18,dark);box(world,'Beyond portal right wall',5.7,2.5,-35.4,.4,5,18,dark);
-box(world,'Beyond portal end wall',0,2.5,-44.5,11,5,.4,dark);
-for(const z of [-30,-35,-40]){box(world,'Restricted wing ceiling strip',0,4.8,z,3,.08,.32,red);lamp(0,4.2,z,0xb84a3c,.5,7,true)}
-box(world,'Elevator shaft rear',0,5.8,25,7.2,12,.6,dark);
-for(const side of [-1,1])box(world,'Elevator shaft cheek',side*3.65,5.8,20.2,.45,12,10,satin);
-const elevator=new THREE.Group();elevator.position.set(0,6,22);world.add(elevator);
-box(elevator,'Elevator floor',0,0,0,5.8,.22,5.4,satin);
-box(elevator,'Elevator ceiling',0,4.35,0,5.8,.2,5.4,dark);
-box(elevator,'Elevator rear wall',0,2.15,2.55,5.8,4.3,.2,architectural);
-for(const side of [-1,1]){box(elevator,'Elevator side wall',side*2.8,2.15,0,.2,4.3,5.3,satin);box(elevator,'Elevator handrail',side*2.65,1.18,.65,.08,.08,3.3,amber);for(let z=-2;z<2.5;z+=.42)box(elevator,'Elevator wall rib',side*2.68,2.2,z,.05,4,.04,dark)}
-box(elevator,'Elevator ceiling light',0,4.22,-.2,2.4,.06,.6,warmLED);
-const liftLamp=new THREE.PointLight(0xe4d0a9,4.2,8,2);liftLamp.position.set(0,3.95,-.2);elevator.add(liftLamp);
-box(elevator,'Elevator control console',2.66,2.1,-1.3,.12,1.25,.5,dark);
-for(let i=0;i<5;i++)box(elevator,'Elevator floor button',2.58,1.7+i*.18,-1.08,.05,.075,.1,i===4?amber:tealLED);
-const liftDoors=new THREE.Group();elevator.add(liftDoors);
-const lDoor=box(liftDoors,'Left elevator door',-.72,2.15,-2.57,1.42,4.25,.18,satin,true),rDoor=box(liftDoors,'Right elevator door',.72,2.15,-2.57,1.42,4.25,.18,satin,true);
-for(const d of [lDoor,rDoor])box(d,'Elevator door inset',0,0,.1,.98,3.6,.025,dark);
-box(world,'Elevator landing threshold',0,.12,19.25,3.2,.22,.8,satin);
-for(const side of [-1,1])box(world,'Elevator landing jamb',side*1.65,2.2,19.05,.24,4.4,.3,amber);
-makeSign(world,'ELEVATOR  /  ATRIUM 09',0,4.4,18.78,6.5,1.9);
-const monitor=new THREE.Group();monitor.position.set(-14.55,3.3,-1);world.add(monitor);
-box(monitor,'Maintenance monitor casing',0,0,0,.16,1.6,2.4,dark);
-box(monitor,'Maintenance monitor glass',.095,0,0,.035,1.38,2.12,smokedGlass);
-for(let i=0;i<6;i++)box(monitor,'Monitor data trace',.12,-.48+i*.18,0,.02,.025,1.55,tealLED);
-coll(9.6,-23.8,2.6,1.2);
-const player={x:0,z:-6.4,yaw:Math.PI,pitch:0,stamina:100};
-const terminalPos=new THREE.Vector3(3.5,0,1.7),gatePosition=new THREE.Vector3(0,0,3.15);
-let lobbyReady=true,lobbyFallback=true;
-const beginButton=$('#begin') as HTMLButtonElement;beginButton.disabled=false;beginButton.innerHTML='ACCEPT CONTRACT <b>↗</b>';
-// Keep the locally-built industrial facility. The downloaded office GLB was too costly on tablets.
-elevator.position.set(0,6,21.2);elevator.rotation.y=0;
-terminalPos.set(9.6,0,-23.8);gatePosition.set(0,0,-26.35);
-// Regrade the existing geometry into a low-lit, worn research bunker.
-scene.fog=new THREE.FogExp2('#050807',.036);
-scene.traverse(o=>{
- if(o instanceof THREE.PointLight){o.intensity*=.24;o.distance*=.78;}
- if(o instanceof THREE.Mesh){
-  o.castShadow=false;o.receiveShadow=false;
-  const mats=Array.isArray(o.material)?o.material:[o.material];
-  for(const m of mats){
-   if(m instanceof THREE.MeshStandardMaterial && m!==red && m!==amber){
-    m.color.multiplyScalar(.48);
-    m.roughness=Math.max(m.roughness,.72);
-    if(m.emissiveIntensity>0)m.emissiveIntensity*=.45;
-   }
-  }
- }
-});
-// Rosebud assets already in the project library: use their textures and ambience without generating anything new.
-const assetTextures=new THREE.TextureLoader();
-assetTextures.load('https://storage.googleapis.com/rosebud_assets_storage/851770a7-8d0c-4f5d-bcdd-d499ba73814a.webp',t=>{
- t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);t.colorSpace=THREE.SRGBColorSpace;
- architectural.map=t;architectural.needsUpdate=true;
-});
-assetTextures.load('https://storage.googleapis.com/rosebud_assets_storage/dbad19f4-63ea-426c-a8d7-ddffa7d076ca.webp',t=>{
- t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.colorSpace=THREE.SRGBColorSpace;
- polished.map=t;polished.needsUpdate=true;
-});
-let state:State='menu',liftT=0,doors=0,gotCard=false,gateOpen=false,gateT=0,torch=false,battery=100,last=performance.now(),toastT=0,dialogueT=0;
-const held=new Set<string>();
-const flashlight=new THREE.SpotLight(0xe4f0e7,0,30,Math.PI/6,.65,1.2);scene.add(flashlight,flashlight.target);
-const fill=new THREE.PointLight(0xdce9df,0,6,2);scene.add(fill);
-const audio={
- ambience:'https://storage.googleapis.com/rosebud_assets_storage/1a384377-4184-485d-a6b5-20545989b714.mp3',
- door:'https://storage.googleapis.com/rosebud_assets_storage/424a06b1-e761-462f-b9bb-b535c536065e.mp3',
- walk:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/723e684e250440eb.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=056b2504d6e89fb5e65fa5f37158fbc5c3a68a46e5b24b154540d0f170bf3948',
- run:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2c1939509c97fe7403329798cda0102b723c26585af9a8ea839f0b8147e26498'
-};
-const sounds=new Map<string,HTMLAudioElement>();
-function sound(k:keyof typeof audio,v:number,loop=false){let a=sounds.get(k);if(!a){a=new Audio(audio[k]);a.preload='auto';sounds.set(k,a)}a.volume=v;a.loop=loop;if(a.paused)void a.play().catch(()=>{})}
-let audioContext:AudioContext|null=null,noiseBuffer:AudioBuffer|null=null,stepClock=0;
-function initGameAudio(){if(!audioContext){audioContext=new AudioContext();noiseBuffer=audioContext.createBuffer(1,Math.floor(audioContext.sampleRate*.12),audioContext.sampleRate);const data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.7)}if(audioContext.state==='suspended')void audioContext.resume()}
-function playFootstep(running:boolean){if(!audioContext||!noiseBuffer)return;const now=audioContext.currentTime;const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(running?92:76,now);osc.frequency.exponentialRampToValueAtTime(38,now+.11);body.gain.setValueAtTime(.0001,now);body.gain.exponentialRampToValueAtTime(running?.22:.15,now+.008);body.gain.exponentialRampToValueAtTime(.0001,now+.14);osc.connect(body).connect(audioContext.destination);osc.start(now);osc.stop(now+.15);const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),grit=audioContext.createGain();src.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.value=running?1100:720;grit.gain.setValueAtTime(.0001,now);grit.gain.exponentialRampToValueAtTime(running?.09:.055,now+.006);grit.gain.exponentialRampToValueAtTime(.0001,now+.1);src.connect(filter).connect(grit).connect(audioContext.destination);src.start(now);src.stop(now+.12)}
-function stopSteps(){stepClock=0}
-function dialogueReadTime(text:string){return Math.max(4.5,text.trim().split(/\\s+/).filter(Boolean).length/2.25+2.2)}
-let voiceActive=false,pendingDialogue:string|null=null;
-function say(text:string){
- if(voiceActive){pendingDialogue=text;return}
- line.textContent=text;dialogue.classList.remove('hidden');dialogueT=dialogueReadTime(text)
-}
-function hideToast(){toast.classList.remove('show')}
-function notify(text:string){toast.textContent=text;toast.classList.add('show');toastT=2.6}
-function setState(s:State){state=s;menu.classList.toggle('hidden',s!=='menu');pause.classList.toggle('hidden',s!=='paused');complete.classList.toggle('hidden',s!=='complete')}
-const ethanVoice=new Audio('https://heygen-resources-prod.s3.amazonaws.com/text_to_speech/5788fc5504124de0bc3d547601a6be7a/99b8fc8814ac42c48b2b25784ca37070/id%3D16cc7eb81fd44bcea33b300ac1c9f62e.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T104819Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=b6953da8d21585964451807e4ea96f383055cfbe78171607d9d402e7475d4ba8');ethanVoice.volume=.95;
-ethanVoice.preload='auto';
-ethanVoice.addEventListener('ended',()=>{voiceActive=false;dialogueT=1.25;if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),1300)}});
-ethanVoice.addEventListener('error',()=>{voiceActive=false;dialogueT=dialogueReadTime(line.textContent||'');notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE');if(pendingDialogue){const next=pendingDialogue;pendingDialogue=null;window.setTimeout(()=>say(next),dialogueT*1000+300)}});
-
-function begin(){if(!lobbyReady)return;initGameAudio();player.x=0;player.z=elevator.position.z;player.yaw=lobbyFallback?0:Math.PI;setState('descent');sound('ambience',.25,true);const intro='Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.';pendingDialogue=null;line.textContent=intro;dialogue.classList.remove('hidden');dialogueT=0;ethanVoice.currentTime=0;voiceActive=true;void ethanVoice.play().catch(()=>{voiceActive=false;dialogueT=dialogueReadTime(intro);notify('VOICE FILE UNAVAILABLE // SUBTITLES CONTINUE')});objective.textContent='Descending to the Intake Concourse.'}
-function resume(){setState('playing');try{renderer.domElement.requestPointerLock?.()}catch{}}
-renderer.domElement.addEventListener('click',()=>{if(state==='playing')try{renderer.domElement.requestPointerLock?.()}catch{}});
-$('#begin').addEventListener('click',begin);$('#resume').addEventListener('click',resume);
-$('#continue').addEventListener('click',()=>{setState('playing');notify('RESEARCH SECTOR B // ACCESS ROUTE OPEN')});
-function blocked(x:number,z:number){if(lobbyFallback){if(x< -13.7||x>13.7||z>24.3||z< -43.7)return true}else{if(x< -6.15||x>6.15||z>16.7||z< -7.55)return true;if(!gateOpen&&z>gatePosition.z-.32&&z<gatePosition.z+.32&&Math.abs(x-gatePosition.x)<2.55)return true}for(const b of colliders){const q=new THREE.Box3(new THREE.Vector3(x-.29,.1,z-.29),new THREE.Vector3(x+.29,1.9,z+.29));if(q.intersectsBox(b))return true}return false}
-function interact(){if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.35){gotCard=true;card.visible=false;objective.textContent='Present your credential at the Intake Concourse security portal.';notify('MAINTENANCE CREDENTIAL ACQUIRED');sound('door',.4);say('Maintenance access. Finally, something in this place works.');return}
- if(Math.hypot(player.x-terminalPos.x,player.z-terminalPos.z)<2.8){if(!gotCard){notify('ACCESS DENIED // CREDENTIAL REQUIRED');return}gateOpen=true;objective.textContent='Proceed through the security bulkhead into the restricted wing.';notify('SECURITY BULKHEAD RELEASED');sound('door',.6);say('That is not on the floor plan.');return}notify('NOTHING WITHIN REACH')}
-function key(e:KeyboardEvent){const k=e.code;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();held.add(k);if(e.repeat)return;if(k==='Backquote'){if(state==='playing')setState('paused');else if(state==='paused')resume();return}if(state!=='playing')return;if(k==='KeyF'){torch=!torch;$('#torch').innerHTML='FLASHLIGHT <b>'+(torch?'ON':'OFF')+'</b>';notify(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF')}if(k==='KeyE')interact()}
-window.addEventListener('keydown',key);window.addEventListener('keyup',e=>held.delete(e.code));window.addEventListener('blur',()=>{held.clear();stopSteps();lastMouseX=null;lastMouseY=null});
-let lastMouseX:number|null=null,lastMouseY:number|null=null;
-document.addEventListener('pointermove',e=>{if(state!=='playing')return;let dx=0,dy=0;if(document.pointerLockElement===renderer.domElement){dx=e.movementX;dy=e.movementY}else if(e.pointerType==='mouse'){if(lastMouseX!==null){dx=e.clientX-lastMouseX;dy=e.clientY-(lastMouseY??e.clientY)}lastMouseX=e.clientX;lastMouseY=e.clientY}else{return}player.yaw-=dx*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.0018,-1.1,1.1)});
-document.addEventListener('pointerlockchange',()=>{lastMouseX=null;lastMouseY=null});
-function updatePlayer(dt:number){const f=Number(held.has('KeyW')||held.has('ArrowUp'))-Number(held.has('KeyS')||held.has('ArrowDown'));const s=Number(held.has('KeyD')||held.has('ArrowRight'))-Number(held.has('KeyA')||held.has('ArrowLeft'));const moving=!!(f||s),run=moving&&(held.has('ShiftLeft')||held.has('ShiftRight'))&&player.stamina>0;if(run)player.stamina=Math.max(0,player.stamina-dt*23);else player.stamina=Math.min(100,player.stamina+dt*15);const v=run?5.3:3.45;const d=new THREE.Vector3(s,0,-f);if(d.lengthSq())d.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw);const nx=player.x+d.x*v*dt,nz=player.z+d.z*v*dt;if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;if(moving){stepClock-=dt;if(stepClock<=0){playFootstep(run);stepClock=run?.31:.48}}else stopSteps();camera.position.set(player.x,1.72,player.z);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);camera.updateMatrixWorld();camera.getWorldPosition(flashlight.position);camera.getWorldDirection(new THREE.Vector3()).normalize();const dir=new THREE.Vector3();camera.getWorldDirection(dir);flashlight.target.position.copy(flashlight.position).addScaledVector(dir,17);fill.position.copy(flashlight.position).addScaledVector(dir,1.2);if(torch){battery=Math.max(0,battery-dt*.2);flashlight.intensity=battery>0?260:0;fill.intensity=battery>0?4:0;if(!battery){torch=false;notify('FLASHLIGHT BATTERY DEPLETED')}}else{flashlight.intensity=0;fill.intensity=0}$('#battery').textContent='BATTERY '+Math.round(battery)+'%'}
-function frame(now:number){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;const t=now*.001;
- if(state==='descent'){liftT=Math.min(1,liftT+dt/7.5);elevator.position.y=6*(1-THREE.MathUtils.smoothstep(liftT,0,1));camera.position.set(0,elevator.position.y+1.72,elevator.position.z);camera.rotation.set(0,lobbyFallback?0:Math.PI,0);if(liftT>.94){doors=THREE.MathUtils.damp(doors,1,1.6,dt);lDoor.position.x=-.72-doors*1.35;rDoor.position.x=.72+doors*1.35}if(liftT>=1&&doors>.96){setState('playing');player.z=elevator.position.z;player.yaw=lobbyFallback?0:Math.PI;camera.position.set(0,1.72,elevator.position.z);camera.rotation.set(0,lobbyFallback?0:Math.PI,0);objective.textContent='Exit the elevator and inspect the Intake Concourse reception.';say('The access plans said the service lift stopped two levels above this.');}}
- if(state==='playing'){updatePlayer(dt);if(gateOpen){gateT=THREE.MathUtils.damp(gateT,1,1.5,dt);gL.position.x=-2.05-gateT*3.2;gR.position.x=2.05+gateT*3.2;if(gateT>.96&&(lobbyFallback?player.z< -42:player.z>14.1)){setState('complete');document.exitPointerLock?.()}}if((lobbyFallback?player.z<12:player.z> -5.5)&&objective.textContent.startsWith('Exit the elevator'))objective.textContent='Retrieve your maintenance credential from reception.';if(!gotCard&&Math.hypot(player.x-cardPos.x,player.z-cardPos.z)<2.3){prompt.textContent='[ E ]  PICK UP MAINTENANCE CREDENTIAL';prompt.classList.add('show')}else if(Math.hypot(player.x-terminalPos.x,player.z-terminalPos.z)<2.6){prompt.textContent=gotCard?'[ E ]  UNLOCK SECURITY PORTAL':'[ E ]  ACCESS DENIED';prompt.classList.add('show')}else prompt.classList.remove('show')}
- for(let i=0;i<lamps.length;i++){const l=lamps[i];if(l.userData.blink){const p=Math.sin(t*7+l.userData.phase);const dropout=Math.sin(t*2.3+l.userData.phase*2)>.94?.08:1;l.intensity=l.userData.base*(.7+.3*p)*dropout}}
- if(!bootHidden&&lobbyReady){bootHidden=true;window.setTimeout(()=>boot.classList.add('boot-out'),450)}if(toastT>0){toastT-=dt;if(toastT<=0)hideToast()}if(dialogueT>0){dialogueT-=dt;if(dialogueT<=0)dialogue.classList.add('hidden')}
- renderer.render(scene,camera)}
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderScale)});
-requestAnimationFrame(frame);
+const material=(c:string,r=.8,m=0,e?:string)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...(e?{emissive:e,emissiveIntensity:.8}:{})});
+const concrete=material('#59625c',.96),floor=material('#39433e',.42,.16),steel=material('#69746e',.34,.8),dark=material('#151e1a',.72,.2),amber=material('#bd8243',.35,.3,'#714019'),cyan=material('#a8d8cc',.3,.1,'#68b7a8'),red=material('#873d34',.5,.2,'#5b1b16');
+function box(p:THREE.Object3D,n:string,x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.name=n;o.position.set(x,y,z);p.add(o);return o}
+function lamp(x:number,y:number,z:number,c:number,i:number,range:number){const l=new THREE.PointLight(c,i,range,2);l.position.set(x,y,z);scene.add(l)}
+scene.add(new THREE.HemisphereLight(0x9aaba1,0x151b18,.4));const key=new THREE.DirectionalLight(0xb8c6bb,.45);key.position.set(-5,12,8);scene.add(key);
+// Elevator — opening location.
+const lift=new THREE.Group();world.add(lift);
+box(lift,'lift floor',0,0,0,5.4,.22,5.2,steel);box(lift,'lift ceiling',0,4.1,0,5.4,.18,5.2,dark);box(lift,'rear panel',0,2.05,2.48,5.4,4.1,.18,concrete);
+for(const x of [-2.58,2.58]){box(lift,'side wall',x,2.05,0,.18,4.1,5,steel);box(lift,'handrail',x*.94,1.1,.2,.07,.07,3.6,amber)}
+box(lift,'ceiling diffuser',0,4,-.3,2.1,.04,.7,cyan);lamp(0,3.7,-.2,0xa8d8ce,1.8,8);
+box(lift,'inner door left',-.72,2.05,-2.49,1.42,4,.13,steel);box(lift,'inner door right',.72,2.05,-2.49,1.42,4,.13,steel);
+// Fresh intake concourse.
+const lobby=new THREE.Group();world.add(lobby);lobby.position.z=-22;
+box(lobby,'lobby floor',0,-.18,-5,28,.36,34,floor);box(lobby,'lobby ceiling',0,9.2,-5,28,.35,34,dark);box(lobby,'rear wall',0,4.5,-22,28,9,.5,concrete);
+for(const x of [-13.8,13.8])box(lobby,'side wall',x,4.5,-5,.4,9,34,concrete);
+for(const x of [-12,-8,-4,0,4,8,12])box(lobby,'ceiling beam',x,8.9,-5,.13,.22,33,steel);
+for(const z of [-17,-10,-3,4,11]){box(lobby,'light housing',0,8.85,z,5.2,.12,.85,dark);box(lobby,'diffuser',0,8.76,z,4.5,.035,.52,cyan);lamp(0,8.1,z,0x9bcfc4,2,13)}
+for(const x of [-12.9,12.9])for(const z of [-17,-9,-1,7]){box(lobby,'structural pier',x,4.5,z,.62,9,.72,steel);box(lobby,'pier foot',x,.25,z,.9,.5,1,dark)}
+const reception=new THREE.Group();reception.position.set(-4.5,0,-8);lobby.add(reception);
+box(reception,'desk base',0,.62,0,7.2,1.24,1.7,dark);box(reception,'desk front',0,.9,-.88,7.05,.5,.08,steel);box(reception,'countertop',0,1.3,0,7.5,.16,1.95,steel);
+for(const x of [-2.2,0,2.2]){box(reception,'monitor base',x,1.43,.25,.65,.06,.42,dark);box(reception,'monitor',x,1.82,.42,.8,.72,.08,dark);box(reception,'screen',x,1.82,.37,.69,.59,.025,cyan)}
+const card=new THREE.Group();card.position.set(-6.1,1.42,-7.1);card.rotation.y=-.3;lobby.add(card);
+box(card,'maintenance credential',0,0,0,.76,.045,.48,material('#dce2d9',.35,.1));box(card,'credential stripe',0,.026,-.15,.72,.012,.09,red);box(card,'credential chip',.22,.03,.1,.12,.012,.1,amber);
+box(lobby,'security frame',0,3.3,-20.7,8.8,6.6,.8,steel);const gate=new THREE.Group();gate.position.set(0,0,-20.3);lobby.add(gate);
+const left=box(gate,'left bulkhead leaf',-2.05,2.8,0,4,5.6,.35,steel),right=box(gate,'right bulkhead leaf',2.05,2.8,0,4,5.6,.35,steel);
+box(gate,'left inset',-2.05,2.8,.19,3.55,5.1,.06,dark);box(gate,'right inset',2.05,2.8,.19,3.55,5.1,.06,dark);box(lobby,'threshold',0,.08,-20.2,8.2,.16,1.1,amber);
+for(const x of [-4.9,4.9]){box(lobby,'portal warning light',x,4.8,-20.2,.12,3.8,.1,red);lamp(x,4.2,-19.6,0xc15d48,.7,5)}
+box(lobby,'restricted corridor floor',0,-.15,-29,8,.3,17,floor);box(lobby,'corridor end wall',0,2.6,-37,8,5.2,.35,concrete);
+for(const x of [-4.1,4.1])box(lobby,'corridor wall',x,2.6,-29,.3,5.2,17,concrete);
+for(const z of [-24,-29,-34]){box(lobby,'warning strip',0,5.05,z,2.4,.06,.16,red);lamp(0,4.4,z,0xb74b3d,.35,5)}
+const sign=box(lobby,'intake sign',0,7.1,-21.7,8,.9,.08,dark);const cv=document.createElement('canvas');cv.width=1024;cv.height=180;const cx=cv.getContext('2d')!;cx.fillStyle='#111b18';cx.fillRect(0,0,1024,180);cx.fillStyle='#b65a48';cx.fillRect(30,25,10,130);cx.fillStyle='#dce5dd';cx.font='bold 64px Arial';cx.fillText('INTAKE / SECURITY',70,85);cx.fillStyle='#8fa49a';cx.font='24px monospace';cx.fillText('BLACKSITE-09 / SUBLEVEL 02',72,130);const st=new THREE.CanvasTexture(cv);st.colorSpace=THREE.SRGBColorSpace;sign.material=new THREE.MeshBasicMaterial({map:st});
+const flashlight=new THREE.SpotLight(0xd9e8dc,0,24,Math.PI/7,.35,1.4);camera.add(flashlight);camera.add(flashlight.target);scene.add(camera);
+const player={x:0,z:0,yaw:0,pitch:0};let mode:Mode='menu',descent=0,hasCard=false,unlocked=false,door=0,torch=false,battery=100,toastTime=0,subTime=0;
+const held=new Set<string>();let last=performance.now(),mx:number|null=null,my:number|null=null;
+function say(t:string){$('#subtitle').textContent=t;$('#subtitle').classList.add('show');subTime=4}
+function notify(t:string){$('#toast').textContent=t;$('#toast').classList.add('show');toastTime=2}
+function setMode(m:Mode){mode=m;menu.classList.toggle('hidden',m!=='menu');pause.classList.toggle('hidden',m!=='paused');end.classList.toggle('hidden',m!=='ended');if(m!=='playing')document.exitPointerLock?.()}
+function begin(){setMode('descent');descent=0;lift.position.set(0,0,0);say('Contract maintenance. Power systems, access controls, whatever they put on the work order. Finish the repairs, submit the report, collect the payment. That is the agreement.')}
+$('#start').addEventListener('click',begin);$('#resume').addEventListener('click',()=>setMode('playing'));$('#again').addEventListener('click',()=>setMode('menu'));
+function interact(){const p=new THREE.Vector2(player.x,player.z);if(!hasCard&&p.distanceTo(new THREE.Vector2(-6.1,-29.1))<2.5){hasCard=true;card.visible=false;objective.textContent='Use the maintenance credential at the security bulkhead.';notify('MAINTENANCE CREDENTIAL ACQUIRED');say('At least the paperwork is where they said it would be.');return}if(p.distanceTo(new THREE.Vector2(0,-42.5))<3.4){if(!hasCard){notify('ACCESS DENIED / CREDENTIAL REQUIRED');return}unlocked=true;objective.textContent='Proceed through the security bulkhead.';notify('SECURITY BULKHEAD RELEASED');say('That door is heavier than it needs to be.');return}notify('NOTHING WITHIN REACH')}
+window.addEventListener('keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();held.add(e.code);if(e.repeat)return;if(e.code==='Backquote'){if(mode==='playing')setMode('paused');else if(mode==='paused')setMode('playing');return}if(mode!=='playing')return;if(e.code==='KeyE')interact();if(e.code==='KeyF'){torch=!torch;$('#status').textContent='FLASHLIGHT '+(torch?'ON':'OFF');notify(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF')}});
+window.addEventListener('keyup',e=>held.delete(e.code));
+document.addEventListener('pointermove',e=>{if(mode!=='playing')return;let dx=0,dy=0;if(document.pointerLockElement===$('#world')){dx=e.movementX;dy=e.movementY}else if(e.pointerType==='mouse'){if(mx!==null){dx=e.clientX-mx;dy=e.clientY-(my??e.clientY)}mx=e.clientX;my=e.clientY}else return;player.yaw-=dx*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-dy*.0018,-1.05,1.05)});
+document.addEventListener('pointerlockchange',()=>{mx=null;my=null});$('#world').addEventListener('click',()=>{if(mode==='playing')($('#world') as HTMLCanvasElement).requestPointerLock?.()});
+function blocked(x:number,z:number){if(z>2.2||x>12.8||x< -12.8||z< -46)return true;if(!unlocked&&z< -41&&Math.abs(x)<4.1)return true;return false}
+function update(dt:number){const f=Number(held.has('KeyW'))-Number(held.has('KeyS')),s=Number(held.has('KeyD'))-Number(held.has('KeyA'));if(f||s){const speed=held.has('ShiftLeft')||held.has('ShiftRight')?4.7:3.15,v=new THREE.Vector3(s,0,-f).normalize().applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw),nx=player.x+v.x*speed*dt,nz=player.z+v.z*speed*dt;if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz}
+camera.position.set(player.x,1.68,player.z);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);const d=new THREE.Vector3();camera.getWorldDirection(d);flashlight.position.copy(camera.position);flashlight.target.position.copy(camera.position).addScaledVector(d,16);
+if(torch){battery=Math.max(0,battery-dt*.16);flashlight.intensity=battery>0?85:0;if(!battery){torch=false;$('#status').textContent='FLASHLIGHT OFF';notify('FLASHLIGHT BATTERY DEPLETED')}}else flashlight.intensity=0;
+if(!hasCard&&Math.hypot(player.x+6.1,player.z+29.1)<2.6){prompt.textContent='[ E ] PICK UP MAINTENANCE CREDENTIAL';prompt.classList.add('show')}else if(Math.hypot(player.x,player.z+42.5)<3.5){prompt.textContent=hasCard?'[ E ] AUTHORIZE SECURITY BULKHEAD':'[ E ] ACCESS DENIED';prompt.classList.add('show')}else prompt.classList.remove('show');
+if(unlocked){door=THREE.MathUtils.damp(door,1,1.2,dt);left.position.x=-2.05-door*3.5;right.position.x=2.05+door*3.5;if(door>.98&&player.z< -43.8)setMode('ended')}}
+function frame(now:number){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;if(mode==='descent'){descent=Math.min(1,descent+dt/7);lift.position.y=-descent*6;camera.position.set(0,lift.position.y+1.68,0);camera.rotation.set(0,0,0);if(descent>=1){setMode('playing');player.z=1.2;objective.textContent='Exit the elevator and inspect the Intake Concourse.';say('The access plans said this level was decommissioned.')}}if(mode==='playing')update(dt);if(toastTime>0&&(toastTime-=dt)<=0)$('#toast').classList.remove('show');if(subTime>0&&(subTime-=dt)<=0)$('#subtitle').classList.remove('show');renderer.render(scene,camera)}
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(scale)});requestAnimationFrame(frame);
