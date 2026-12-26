@@ -10,9 +10,9 @@ root.innerHTML = [
 '<header class="hud-head"><b>BLACKSITE <i>:</i> ECHO</b><span>BLACKSITE-09 / MAINTENANCE</span></header>',
 '<section class="objective"><small>ACTIVE ASSIGNMENT <i></i></small><p id="objective">Find the maintenance access card.</p></section>',
 '<div class="crosshair"><i></i></div><div id="prompt" class="prompt"></div>',
-'<footer class="hud-foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT: OFF</span><span id="battery">BATTERY: 100%</span></footer>',
-'<section id="boot" class="overlay boot"><div class="boot-brand">B<span>:</span>E</div><div class="boot-title"><small>BLACKSITE-09 // SECURE CONNECTION</small><h1>RESTRICTED<br><em>ACCESS.</em></h1><div class="boot-progress"><i></i></div><p>LOADING FACILITY SYSTEMS</p></div><b class="boot-build">INTERNAL BUILD 1.1</b></section>',
-'<section id="menu" class="overlay menu hidden"><div class="menu-backdrop"></div><div class="menu-top">BLACKSITE <i>:</i> ECHO <span>FACILITY 09 / NIGHT SHIFT</span></div><div class="menu-content"><small>AN ISOLATED RESEARCH FACILITY</small><h2>SOME JOBS<br>AREN’T WORTH<br><em>THE MONEY.</em></h2><p>You took the night shift because you needed the money.<br>You should have read the incident report.</p><button id="begin">START SHIFT <b>→</b></button><div class="menu-controls">WASD MOVE　 /　 MOUSE LOOK　 /　 E INTERACT　 /　 SHIFT SPRINT　 /　 F FLASHLIGHT　 /　 ESC PAUSE</div></div><div class="menu-warning">CONTAINMENT STATUS: <b>UNVERIFIED</b></div></section>',
+'<footer class="hud-foot"><span>ETHAN COLE / CONTRACTOR</span><span id="torch">FLASHLIGHT <b>OFF</b></span><span id="battery">BATTERY: 100%</span></footer>',
+'<section id="boot" class="overlay boot"><div class="boot-noise"></div><div class="boot-brand">BLACKSITE <i>:</i> ECHO <span>FACILITY 09</span></div><div class="boot-side"><b>09</b><span>SECURE NETWORK</span><span>LOCAL NODE / ACTIVE</span><span>CONTAINMENT / UNKNOWN</span></div><div class="boot-title"><small>BLACKSITE-09 // NIGHT SHIFT INITIALIZATION</small><h1>FACILITY<br><em>OVERRIDE</em></h1><div class="boot-progress"><i></i></div><p><span>RESTORING LOCAL SYSTEMS</span><b>PLEASE WAIT</b></p></div><div class="boot-footer"><span>AXLIGHT INDUSTRIES / RESEARCH DIVISION</span><span>BUILD 1.2.0</span></div></section>',
+'<section id="menu" class="overlay menu hidden"><div class="menu-backdrop"></div><div class="menu-top">BLACKSITE <i>:</i> ECHO <span>BLACKSITE-09 / RESTRICTED FACILITY</span></div><div class="menu-content"><small>EMPLOYEE INDUCTION // NIGHT SHIFT</small><h2>SOME JOBS<br>AREN’T WORTH<br><em>THE MONEY.</em></h2><p>ETHAN COLE // MAINTENANCE CONTRACTOR<br>You took the night shift because you needed the money.<br>You should have read the incident report.</p><button id="begin">BEGIN SHIFT <b>→</b></button><div class="menu-controls">WASD MOVE　 /　 MOUSE LOOK　 /　 E INTERACT　 /　 SHIFT SPRINT　 /　 F FLASHLIGHT　 /　 ESC PAUSE</div></div><div class="menu-warning"><span>FACILITY STATUS</span><b>CONTAINMENT UNVERIFIED</b></div><div class="menu-index">09 <i>:</i> 01</div></section>',
 '<section id="pause" class="overlay pause hidden"><div class="pause-card"><small>BLACKSITE-09 // SESSION INTERRUPTED</small><h2>DON’T<br><em>WANDER.</em></h2><p>There are things in this facility that respond when they hear you.</p><button id="resume">RETURN TO SHIFT <b>→</b></button><span>ESC TO RESUME</span></div></section>',
 '<section id="complete" class="overlay complete hidden"><div class="complete-card"><small>SECURITY OVERRIDE ACCEPTED</small><h2>SECTOR B<br><em>UNSEALED.</em></h2><p>The corridor beyond the door is not on your maintenance map.</p><button id="continue">PROCEED <b>→</b></button></div></section>',
 '<div id="toast" class="toast"></div>'
@@ -26,7 +26,7 @@ const objective=$('#objective'), prompt=$('#prompt'), toast=$('#toast');
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#070b0b');
-scene.fog=new THREE.FogExp2('#0a1110',0.027);
+scene.fog=new THREE.FogExp2('#0b100f',0.017);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);
 camera.position.set(0,1.68,14);
 const renderer=new THREE.WebGLRenderer({canvas:$('#world') as HTMLCanvasElement,antialias:false,powerPreference:'high-performance'});
@@ -35,20 +35,20 @@ const lowPower=deviceMemory<=4 || (navigator.hardwareConcurrency||4)<=4;
 const pixelRatio=Math.min(devicePixelRatio||1,lowPower?1:1.25);
 renderer.setPixelRatio(pixelRatio); renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.28;
 renderer.shadowMap.enabled=!lowPower; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
 const mat={
- floor:new THREE.MeshStandardMaterial({color:'#171e1d',roughness:.86,metalness:.16}),
- wall:new THREE.MeshStandardMaterial({color:'#151c1b',roughness:.93}),
- wall2:new THREE.MeshStandardMaterial({color:'#252d2b',roughness:.88}),
+ floor:new THREE.MeshStandardMaterial({color:'#303936',roughness:.88,metalness:.12}),
+ wall:new THREE.MeshStandardMaterial({color:'#252d2b',roughness:.93}),
+ wall2:new THREE.MeshStandardMaterial({color:'#414946',roughness:.88}),
  metal:new THREE.MeshStandardMaterial({color:'#3b4542',roughness:.42,metalness:.72}),
  dark:new THREE.MeshStandardMaterial({color:'#080d0d',roughness:.48,metalness:.55}),
  rust:new THREE.MeshStandardMaterial({color:'#50372b',roughness:.9,metalness:.16}),
  rubber:new THREE.MeshStandardMaterial({color:'#090d0c',roughness:.98}),
- red:new THREE.MeshStandardMaterial({color:'#9b2920',emissive:'#7c120c',emissiveIntensity:2.4}),
+ red:new THREE.MeshStandardMaterial({color:'#84372f',emissive:'#6a211a',emissiveIntensity:.8}),
  amber:new THREE.MeshStandardMaterial({color:'#c28b48',emissive:'#a65a1a',emissiveIntensity:1.5}),
- white:new THREE.MeshStandardMaterial({color:'#b8c7b9',emissive:'#b8c7b9',emissiveIntensity:1.1}),
+ white:new THREE.MeshStandardMaterial({color:'#d7e0d8',emissive:'#d7e0d8',emissiveIntensity:1.45}),
  glass:new THREE.MeshPhysicalMaterial({color:'#40564e',roughness:.2,metalness:.25,transparent:true,opacity:.22}),
  card:new THREE.MeshStandardMaterial({color:'#c6c7b5',roughness:.48,metalness:.18})
 };
@@ -63,8 +63,8 @@ function cylinder(parent:THREE.Object3D,name:string,x:number,y:number,z:number,r
 function collider(x:number,z:number,w:number,d:number):void{
  colliders.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,2.1,z+d/2)));
 }
-scene.add(new THREE.HemisphereLight(0x64716d,0x050707,.23));
-const ambient=new THREE.AmbientLight(0x728079,.12);scene.add(ambient);
+scene.add(new THREE.HemisphereLight(0xaab9ae,0x252a27,.72));
+const ambient=new THREE.AmbientLight(0x9aa99e,.38);scene.add(ambient);
 const ceilingLightPositions=[-12,-3,6,15,24,33];
 const practicals:THREE.PointLight[]=[];
 function practical(x:number,y:number,z:number,color:number,intensity:number,distance:number):THREE.PointLight{
@@ -121,13 +121,13 @@ function createCorridor():THREE.Group{
   box(world,'lamp housing',0,5.48,z,2.5,.18,.55,mat.dark);
   box(world,'lamp diffuser',0,5.37,z,1.9,.035,.22,i===1||i===4?mat.red:mat.white);
   if(i===1||i===4){
-   const l=practical(0,4.9,z,0xc12b20,2.2,8);l.userData.flicker=true;
-  }else practical(0,4.95,z,0x9aafa0,2.4,10);
+   const l=practical(0,4.9,z,0xc12b20,.35,7);l.userData.flicker=true;
+  }else practical(0,4.95,z,0xd5e1d8,8.5,15);
  }
  for(const z of [-22,-2,18]){
   box(world,'emergency beacon housing',-5.95,4.8,z,.2,.55,.35,mat.dark);
   box(world,'emergency beacon lens',-5.82,4.8,z,.08,.3,.23,mat.red);
-  const l=practical(-5.45,4.7,z,0xb51e16,1.3,5);l.userData.flicker=true;
+  const l=practical(-5.45,4.7,z,0xb51e16,.22,4);l.userData.flicker=true;
  }
  // One observation window at the far end, with an indistinct shape behind it.
  box(world,'observation window frame',0,2.75,-27.6,4.6,3.3,.25,mat.dark);
@@ -199,14 +199,17 @@ const player={position:new THREE.Vector3(0,1.68,14),yaw:0,pitch:0,stamina:100};
 camera.position.copy(player.position);
 const pressed=new Set<string>();
 let state:GameState='menu',hasCard=false,doorOpen=false,doorProgress=0,torch=false,battery=100,lastFrame=performance.now(),toastTimer=0;
-const flashlight=new THREE.SpotLight(0xdce9df,0,26,Math.PI/7,.48,1.3);
-camera.add(flashlight,flashlight.target);flashlight.target.position.set(0,0,-1);
-const flashlightFill=new THREE.PointLight(0xb8d3c2,0,3.5);camera.add(flashlightFill);flashlightFill.position.set(0,-.12,-.2);
+const flashlight=new THREE.SpotLight(0xf0f6ee,0,28,Math.PI/5,.62,1.15);
+scene.add(flashlight,flashlight.target);
+const flashlightFill=new THREE.PointLight(0xdce9df,0,7,1.8);scene.add(flashlightFill);
+const flashDirection=new THREE.Vector3();
 
 const sounds={
  ambience:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/f36cf186798d8d4c.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100044Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=f4729a8b1a560711044ed2dd59f865967a9923d997122891264c1bef1cfdadab',
  door:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/cb87077cb49ffe34.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=fdcc85689b3dc91e42657647b84bab2ffd8b5f75505248aefa48b470458e07d5',
- thud:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=dbbec6a3727f220a4ca2cd58d1b5e2fd2650523957905e952e7c5d081139101a'
+ thud:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261226T100105Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=dbbec6a3727f220a4ca2cd58d1b5e2fd2650523957905e952e7c5d081139101a',
+ walk:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/723e684e250440eb.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=056b2504d6e89fb5e65fa5f37158fbc5c3a68a46e5b24b154540d0f170bf3948',
+ run:'https://heygen-product.s3-accelerate.amazonaws.com/gen_os/sfx/8d4ae3b6d7018833.mp3?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIA3FLD4S3A4KKUO6OV%2F20261226%2Fs3%2Faws4_request&X-Amz-Date=20261226T100949Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=2c1939509c97fe7403329798cda0102b723c26585af9a8ea839f0b8147e26498'
 };
 const audio=new Map<string,HTMLAudioElement>();
 function playSound(name:keyof typeof sounds,volume:number,loop=false):void{
@@ -218,6 +221,20 @@ function playSound(name:keyof typeof sounds,volume:number,loop=false):void{
  }catch{/* Sound never blocks gameplay. */}
 }
 let audioStarted=false;
+const walkAudio=new Audio(sounds.walk);walkAudio.preload='auto';walkAudio.loop=true;walkAudio.volume=.24;
+const runAudio=[new Audio(sounds.run),new Audio(sounds.run)];runAudio.forEach(a=>{a.preload='auto';a.volume=.28;});
+let runAudioIndex=0,footstepClock=0,footstepMode:'none'|'walk'|'run'='none';
+function stopFootsteps():void{walkAudio.pause();runAudio.forEach(a=>a.pause());footstepMode='none';footstepClock=0;}
+function updateFootsteps(moving:boolean,sprinting:boolean,dt:number):void{
+ const mode=(!moving||state!=='playing')?'none':sprinting?'run':'walk';
+ if(mode!==footstepMode){walkAudio.pause();runAudio.forEach(a=>a.pause());footstepMode=mode;footstepClock=0;
+  if(mode==='walk'){walkAudio.currentTime=0;void walkAudio.play().catch(()=>{});}
+ }
+ if(mode==='run'){
+  footstepClock-=dt;
+  if(footstepClock<=0){const a=runAudio[runAudioIndex++%runAudio.length];a.currentTime=0;a.playbackRate=1.08+Math.random()*.08;void a.play().catch(()=>{});footstepClock=.39;}
+ }
+}
 function startAudio():void{
  if(audioStarted)return;audioStarted=true;
  playSound('ambience',.16,true);
@@ -238,7 +255,7 @@ function startGame():void{
  renderer.domElement.focus();
  try{const p=(renderer.domElement as HTMLCanvasElement & {requestPointerLock?:()=>void}).requestPointerLock?.();if(p&&'catch'in p)(p as Promise<void>).catch(()=>{});}catch{/* Keyboard remains fully usable without pointer lock. */}
 }
-function pauseGame():void{if(state!=='playing')return;setState('paused');document.exitPointerLock?.();}
+function pauseGame():void{if(state!=='playing')return;stopFootsteps();setState('paused');document.exitPointerLock?.();}
 function resumeGame():void{if(state!=='paused')return;setState('playing');renderer.domElement.focus();try{renderer.domElement.requestPointerLock?.();}catch{/* no pointer lock needed */}}
 $('#begin').addEventListener('click',startGame);
 $('#resume').addEventListener('click',resumeGame);
@@ -257,11 +274,11 @@ window.addEventListener('keydown',(e)=>{
  if(e.repeat)return;
  if(k==='Escape'){if(state==='playing')pauseGame();else if(state==='paused')resumeGame();return;}
  if(state!=='playing')return;
- if(k==='KeyF'){torch=!torch;$('#torch').textContent='FLASHLIGHT: '+(torch?'ON':'OFF');showToast(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF');}
+ if(k==='KeyF'){torch=!torch;$('#torch').innerHTML='FLASHLIGHT <b>'+(torch?'ON':'OFF')+'</b>';showToast(torch?'FLASHLIGHT ON':'FLASHLIGHT OFF');}
  if(k==='KeyE')interact();
 });
 window.addEventListener('keyup',(e)=>pressed.delete(normalizeKey(e)));
-window.addEventListener('blur',()=>pressed.clear());
+window.addEventListener('blur',()=>{pressed.clear();stopFootsteps();});
 document.addEventListener('mousemove',(e)=>{
  if(state!=='playing')return;
  // Works with pointer lock and with an ordinary Bluetooth mouse when pointer lock is unsupported.
@@ -304,9 +321,13 @@ function updatePlayer(dt:number):void{
  const nx=player.position.x+dir.x*speed*dt,nz=player.position.z+dir.z*speed*dt;
  if(!blocked(nx,player.position.z))player.position.x=nx;
  if(!blocked(player.position.x,nz))player.position.z=nz;
- camera.position.copy(player.position);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);
- if(torch){battery=Math.max(0,battery-dt*.32);flashlight.intensity=battery>0?100:0;flashlightFill.intensity=battery>0?1.4:0;if(battery<=0){torch=false;showToast('FLASHLIGHT BATTERY DEPLETED');}}
+ camera.position.copy(player.position);camera.rotation.order='YXZ';camera.rotation.set(player.pitch,player.yaw,0);camera.updateMatrixWorld();
+ camera.getWorldPosition(flashlight.position);camera.getWorldDirection(flashDirection);
+ flashlight.target.position.copy(flashlight.position).addScaledVector(flashDirection,16);
+ flashlightFill.position.copy(flashlight.position).addScaledVector(flashDirection,1.1);
+ if(torch){battery=Math.max(0,battery-dt*.22);flashlight.intensity=battery>0?320:0;flashlightFill.intensity=battery>0?5.5:0;if(battery<=0){torch=false;$('#torch').innerHTML='FLASHLIGHT <b>OFF</b>';showToast('FLASHLIGHT BATTERY DEPLETED');}}
  else{flashlight.intensity=0;flashlightFill.intensity=0;}
+ updateFootsteps(moving,sprint&&moving,dt);
  $('#battery').textContent='BATTERY: '+Math.round(battery)+'%';
 }
 function updateDoor(dt:number):void{
@@ -328,7 +349,7 @@ function animate(now:number):void{
  const t=now*.001;
  monitorTime(t);
  for(let i=0;i<practicals.length;i++){
-  const l=practicals[i];if(l.userData.flicker){const pulse=Math.sin(t*8+i*17)*.12;const skip=Math.sin(t*2.1+i*9)>.985?0.18:1;l.intensity=(i%2?1.8:1.2)*(1+pulse)*skip;}
+  const l=practicals[i];if(l.userData.flicker){const pulse=Math.sin(t*8+i*17)*.12;const skip=Math.sin(t*2.1+i*9)>.985?0.18:1;l.intensity=(i%2?.28:.22)*(1+pulse)*skip;}
  }
  renderer.render(scene,camera);
 }
@@ -336,5 +357,5 @@ const monitorMaterial= (world.getObjectByName('monitor screen') as THREE.Mesh).m
 function monitorTime(t:number):void{monitorMaterial.uniforms.time.value=t;}
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pixelRatio);renderer.setSize(innerWidth,innerHeight);});
 $('#battery').textContent='BATTERY: 100%';
-requestAnimationFrame(()=>{boot.classList.add('boot-out');window.setTimeout(()=>{boot.classList.add('hidden');menu.classList.remove('hidden');},950);});
+requestAnimationFrame(()=>{boot.classList.add('boot-out');window.setTimeout(()=>{boot.classList.add('hidden');menu.classList.remove('hidden');},1650);});
 requestAnimationFrame(animate);
