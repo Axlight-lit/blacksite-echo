@@ -15,3 +15,22 @@ button{font:600 9px 'IBM Plex Mono';letter-spacing:2px;cursor:pointer}.menu-copy
 .dialogue{position:fixed;z-index:6;left:50%;bottom:14%;transform:translateX(-50%);width:min(560px,85vw);padding:15px 19px;background:linear-gradient(90deg,#070c0bf0,#070c0bd9);border-left:2px solid #a54a3b;backdrop-filter:blur(8px)}.dialogue small{font-size:7px;letter-spacing:2px;color:#c16a58}.dialogue p{margin:8px 0 0;font-size:11px;line-height:1.65;color:#e0e5dc}
 @media(max-width:720px){.menu-top{left:22px;right:22px}.menu-top>span,.menu-top small{display:none}.menu-copy{left:25px;width:88vw;top:45%}.menu-copy h1{font-size:clamp(78px,17vw,116px)}.menu-stamp{right:3vw;top:30%;opacity:.7}.menu-stamp span{display:none}.menu-bottom{left:22px;right:22px;font-size:6px;gap:8px}.menu-bottom span:last-child{display:none}.hud{left:18px;right:18px;top:16px}.hud span{display:none}.objective{left:18px;bottom:58px;width:calc(100vw - 36px)}.foot{left:18px;right:18px;bottom:15px;justify-content:space-between;gap:7px;font-size:7px}.controls{max-width:90vw;font-size:6px}.pause-panel{width:88vw}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important}}
+
+/* Cinematic boot sequence */
+.boot{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,4vw,54px);background:radial-gradient(ellipse at 72% 46%,#17231d 0%,#0b120e 34%,#030605 78%);color:#dfe7dc;transition:opacity .9s ease,visibility .9s ease}
+.boot:before,.boot:after{content:"";position:absolute;pointer-events:none}
+.boot:before{inset:0;background:linear-gradient(90deg,transparent 49.9%,#c5d2c41a 50%,transparent 50.1%),repeating-linear-gradient(0deg,transparent 0 79px,#b7c4b510 80px);mask-image:linear-gradient(90deg,#000,transparent 85%)}
+.boot:after{width:min(42vw,520px);aspect-ratio:1;border:1px solid #9caf9b1b;border-radius:50%;right:8%;top:50%;transform:translateY(-50%);box-shadow:0 0 0 35px #9caf9b08,0 0 0 85px #9caf9b05, inset 0 0 70px #9caf9b0c}
+.boot-out{opacity:0;visibility:hidden;pointer-events:none}
+.boot-mark{position:relative;z-index:1;font:900 19px 'Barlow Condensed';letter-spacing:4px}.boot-mark i{font-style:normal;color:#b94c3d}
+.boot-center{position:relative;z-index:1;margin-left:clamp(0px,8vw,125px);width:min(540px,80vw)}
+.boot-center>small{font-size:8px;letter-spacing:3px;color:#8f9e91}
+.boot-center h2{font:800 clamp(48px,8vw,92px)/.86 'Barlow Condensed';letter-spacing:1px;margin:24px 0 36px}
+.boot-center h2 em{font-style:normal;color:#a64a3c}
+.boot-track{height:2px;width:min(410px,75vw);background:#71817444;overflow:hidden}
+.boot-track i{display:block;width:38%;height:100%;background:#b54b3c;box-shadow:0 0 12px #c75a48;animation:bootload 1.6s cubic-bezier(.45,0,.55,1) infinite}
+.boot-status{display:flex;justify-content:space-between;width:min(410px,75vw);margin-top:12px;font-size:7px;letter-spacing:2px;color:#819084}
+.boot-status span{color:#bd5a49}
+.boot-foot{position:relative;z-index:1;display:flex;justify-content:space-between;border-top:1px solid #aebba51f;padding-top:14px;font-size:7px;letter-spacing:2px;color:#718075}
+@keyframes bootload{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@media(max-width:720px){.boot-center{margin-left:0}.boot:after{right:-18%;width:70vw;opacity:.5}.boot-foot{font-size:6px}}
