@@ -73,3 +73,5 @@ button{font:600 9px 'IBM Plex Mono';letter-spacing:2px;cursor:pointer}
 }
 @media(max-height:620px){.menu-main{top:47%}.menu-main h1{font-size:clamp(62px,10vh,92px);margin:16px 0}.menu-main>p{margin:12px 0}.menu-location{margin-bottom:14px;padding:8px 0}.controls{margin-top:12px}.menu-dossier{top:29%}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+button:disabled{opacity:.48;cursor:wait;filter:saturate(.45)}
