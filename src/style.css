@@ -65,3 +65,35 @@ button{font:600 9px 'IBM Plex Mono';letter-spacing:2px;cursor:pointer}.menu-cont
  .menu-top{left:22px;right:22px}.menu-content{margin-left:25px;width:88vw}
  .menu-index{right:12px;top:35%;font-size:75px}
 }
+
+/* BLACKSITE-09: restrained, aligned facility UI */
+.menu{align-items:stretch;justify-content:flex-start;background:#070b09}
+.menu-backdrop{background:
+ linear-gradient(90deg,#050907f5 0%,#080e0bdc 43%,#080e0b70 100%),
+ repeating-linear-gradient(0deg,transparent 0 47px,#a7b5a208 48px,#a7b5a208 49px),
+ radial-gradient(ellipse at 75% 48%,#35423855,transparent 55%);box-shadow:inset 0 0 140px #000}
+.menu-top{left:5vw;right:5vw;top:28px;height:44px;border-bottom:1px solid #b9c2b522;padding-bottom:12px}
+.menu-content{margin:0 0 0 10vw;align-self:center;width:min(680px,72vw);padding-top:42px}
+.menu-content h2{font-size:clamp(66px,9vw,118px);line-height:.82;letter-spacing:-1px;margin:24px 0 20px}
+.menu-content p{margin:20px 0 24px;line-height:1.85}
+.menu-controls{margin-top:22px;padding-top:13px;border-top:1px solid #aab8a51b;max-width:620px;line-height:2}
+.menu-warning{right:5vw;bottom:30px;padding:12px 16px;border-right:2px solid #a34335;background:#080d0bc4}
+.menu-index{right:6vw;top:43%;font-size:clamp(100px,16vw,210px);color:#dce4dc0b}
+.boot-title{left:10vw;width:min(650px,72vw)}
+.boot-side{right:7vw;width:210px}
+.pause{background:linear-gradient(90deg,#020504f4,#080e0beF);backdrop-filter:blur(7px)}
+.pause-card{margin-left:8vw;width:min(560px,84vw);border:0;border-left:2px solid #9c4638;background:linear-gradient(90deg,#121a16ed,#080d0bdb);box-shadow:none}
+.pause-card h2{font-size:clamp(74px,10vw,116px);margin:32px 0 18px}
+.pause-card span{letter-spacing:2px}
+.objective{border-left-width:3px;backdrop-filter:blur(10px)}
+.prompt{font-size:10px;padding:12px 18px;border-color:#8b9588;background:#080d0bf2}
+.hud-head b{letter-spacing:3px}
+.hud-foot{padding:9px 12px;background:#0509089c;border-top:1px solid #aab8a51a}
+@media(max-width:720px){
+ .menu-content{margin:0 7vw;width:86vw;padding-top:45px}
+ .menu-content h2{font-size:clamp(58px,12vw,88px)}
+ .menu-warning{right:5vw;bottom:15px}
+ .menu-index{right:3vw;top:35%;font-size:80px}
+ .boot-side{display:none}
+ .pause-card{margin:0;width:88vw}
+}
