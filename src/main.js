@@ -449,7 +449,7 @@ function atmosphere(dt){
     if(scareTimer>18){scareDone=true;silhouette.visible=true;showToast('MOTION DETECTED // SECTOR A');setTimeout(()=>{silhouette.visible=false},1500)}
   }
   const t=clock.elapsedTime;
-  if(!hasCard){card.position.y=1.095+Math.sin(t*2.2)*.018;card.rotation.z=-.04+Math.sin(t*1.7)*.008;cardMark.position.y=1.116+Math.sin(t*2.2)*.018;}
+  if(!hasCard){card.position.y=1.15+Math.sin(t*2.2)*.018;card.rotation.z=-.04+Math.sin(t*1.7)*.008;cardMark.position.y=1.171+Math.sin(t*2.2)*.018;}
   mats.screen.emissiveIntensity=.9+Math.sin(t*4.4)*.12;
   for(const light of lobbyLights){
     const wave=(Math.sin(t*8.2+light.userData.phase)+Math.sin(t*3.1+light.userData.phase*2.3))*.5;
